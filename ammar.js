@@ -33,7 +33,7 @@
     document.body.classList.toggle("ammar-workspace-light",!darkMode);
     const workspacePanel=document.getElementById("ammar-workspace");
     if(workspacePanel)workspacePanel.dataset.theme=darkMode?"dark":"light";
-    const p=$("phone"),url=state.screen==="lock"?a.lock:a.home;
+    const p=$("phone"),url=mediaUrl(state.screen==="lock"?a.lock:a.home);
     if(url)p.style.setProperty("--wall","url("+JSON.stringify(url)+")");else p.style.removeProperty("--wall");
     p.classList.toggle("dark-ui",state.screen==="app"&&darkMode);
     p.classList.toggle("ammar-light-ui",state.screen==="app"&&!darkMode);
@@ -47,12 +47,85 @@
     if((lock&&!safeUrl(lock))||(home&&!safeUrl(home)))throw Error("Use valid HTTPS image URLs.");
     return {theme:d.get("theme")==="light"?"light":"dark",lock,home};
   }
+function installMedia(ANON){
+ const prefix=API+"/storage/v1/object/authenticated/ammar-phone-media/";
+ const publicMedia=new Map(),ownerMedia=new Map();
+ function privatePath(v){return typeof v==="string"&&v.startsWith(prefix)&&/^images\/[a-f0-9-]+\.jpg$/.test(v.slice(prefix.length))?v.slice(prefix.length):null}
+ function mediaUrl(v){return privatePath(v)?publicMedia.get(v)||(admin?ownerMedia.get(v):null)||"":safeUrl(v)}
+ function revoke(map){for(const u of map.values())URL.revokeObjectURL(u);map.clear()}
+ async function hydrate(rows,owner=false){
+  const map=owner?ownerMedia:publicMedia,urls=new Set();
+  for(const r of rows){if(privatePath(r.url))urls.add(r.url);if(r.id===APPEARANCE_ID){try{const a=JSON.parse(r.body);for(const u of [a.lock,a.home])if(privatePath(u))urls.add(u)}catch{}}}
+  if(!owner){for(const [v,u] of map)if(!urls.has(v)){URL.revokeObjectURL(u);map.delete(v)}}
+  const token=owner?session?.access_token:ANON;
+  if(!token)return;
+  await Promise.all([...urls].filter(v=>!map.has(v)).map(async v=>{try{
+   const res=await fetch(v,{headers:{apikey:KEY,Authorization:"Bearer "+token},cache:"no-store"});
+   if(!res.ok)throw Error("Image unavailable");
+   const blob=await res.blob();if(!blob.type.startsWith("image/"))return;
+   if(owner&&(!admin||session?.access_token!==token))return;
+   const u=URL.createObjectURL(blob);if(map.has(v))URL.revokeObjectURL(u);else map.set(v,u);
+  }catch{}}));
+ }
+ async function upload(blob){
+  if(!admin||!session)throw Error("Sign in first.");
+  const token=session.access_token,path="images/"+crypto.randomUUID()+".jpg";
+  const response=await fetch(API+"/storage/v1/object/ammar-phone-media/"+path,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+token,"Content-Type":"image/jpeg","x-upsert":"false"},body:blob});
+  if(!response.ok){let msg="Upload failed ("+response.status+")";try{const j=await response.json();msg=j.message||j.error||msg}catch{}throw Error(msg)}
+  if(!admin||session?.access_token!==token)throw Error("Session changed. Sign in again.");
+  const value=prefix+path;ownerMedia.set(value,URL.createObjectURL(blob));return value;
+ }
+ function crop(file,kind){
+  return new Promise(async(resolve,reject)=>{
+   if(!/^image\/(jpeg|png|webp|avif|gif|bmp|heic|heif|tiff)$/.test(file.type)&&!/\.(jpg|jpeg|png|webp|avif|gif|bmp|heic|heif|tiff?)$/i.test(file.name)){reject(Error("Choose a supported image file."));return}
+   if(file.size>25*1024*1024){reject(Error("Choose an image smaller than 25 MB."));return}
+   const src=URL.createObjectURL(file),image=new Image();
+   try{image.src=src;await image.decode()}catch{URL.revokeObjectURL(src);reject(Error("This image could not be decoded. Try JPG, PNG or WebP."));return}
+   if(!image.naturalWidth||!image.naturalHeight){URL.revokeObjectURL(src);reject(Error("Invalid image."));return}
+   const d=document.createElement("dialog");d.className="ammar-crop-dialog";d.dataset.theme=darkMode?"dark":"light";
+   const options=kind==="avatar"?[["Square (1:1)",1]]:kind==="wallpaper"?[["Phone wallpaper (9:19.5)",9/19.5]]:kind==="post"?[["Square (1:1)",1],["Portrait (4:5)",.8],["Landscape (1.91:1)",1.91],["Original",image.naturalWidth/image.naturalHeight]]:[["Original",image.naturalWidth/image.naturalHeight],["Square (1:1)",1],["Portrait (4:5)",.8],["Portrait (3:4)",.75],["Landscape (16:9)",16/9]];
+   d.innerHTML='<div class="ac-head"><div><h2>Crop image</h2><p>Drag the image to reposition. Adjust zoom to frame it.</p></div><button type="button" data-ac="cancel" aria-label="Close">×</button></div><label>Aspect ratio <select name="ratio">'+options.map(([label,r],i)=>'<option value="'+i+'">'+label+'</option>').join("")+'</select></label><div class="ac-stage"><canvas aria-label="Image crop preview"></canvas></div><label>Zoom <input type="range" name="zoom" min="1" max="4" step=".01" value="1"></label><div class="ac-actions"><button type="button" data-ac="reset">Reset crop</button><button type="button" data-ac="cancel">Cancel</button><button type="button" data-ac="save">Crop & upload</button></div><p class="ac-status" role="status"></p>';
+   document.body.append(d);const canvas=d.querySelector("canvas"),ctx=canvas.getContext("2d"),ratioEl=d.querySelector('[name="ratio"]'),zoomEl=d.querySelector('[name="zoom"]'),status=d.querySelector(".ac-status");
+   let ratio=options[0][1],zoom=1,x=0,y=0,drag=null,done=false;
+   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+   function dims(w,h){const base=Math.max(w/image.naturalWidth,h/image.naturalHeight)*zoom,iw=image.naturalWidth*base,ih=image.naturalHeight*base;return {iw,ih,dx:(w-iw)/2+x*Math.max(0,iw-w)/2,dy:(h-ih)/2+y*Math.max(0,ih-h)/2}}
+   function draw(c,context){const g=dims(c.width,c.height);context.fillStyle="#fff";context.fillRect(0,0,c.width,c.height);context.drawImage(image,g.dx,g.dy,g.iw,g.ih)}
+   function renderCrop(){const max=500,w=ratio>=1?max:Math.max(1,Math.round(max*ratio)),h=ratio>=1?Math.max(1,Math.round(max/ratio)):max;canvas.width=w;canvas.height=h;draw(canvas,ctx)}
+   function reset(){zoom=1;x=0;y=0;zoomEl.value="1";renderCrop()}
+   function finish(value){if(done)return;done=true;d.close();d.remove();URL.revokeObjectURL(src);resolve(value)}
+   ratioEl.addEventListener("change",()=>{ratio=options[Number(ratioEl.value)][1];reset()});zoomEl.addEventListener("input",()=>{zoom=Number(zoomEl.value);renderCrop()});
+   canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+   canvas.addEventListener("pointermove",e=>{if(!drag)return;const g=dims(canvas.width,canvas.height),r=canvas.getBoundingClientRect();const dx=(e.clientX-drag.x)*canvas.width/r.width,dy=(e.clientY-drag.y)*canvas.height/r.height;drag={x:e.clientX,y:e.clientY};if(g.iw>canvas.width+.1)x=clamp(x+2*dx/(g.iw-canvas.width),-1,1);if(g.ih>canvas.height+.1)y=clamp(y+2*dy/(g.ih-canvas.height),-1,1);renderCrop()});
+   for(const evt of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(evt,()=>{drag=null});
+   d.addEventListener("cancel",e=>{e.preventDefault();if(!d.dataset.busy)finish(null)});
+   d.addEventListener("click",async e=>{const b=e.target.closest("[data-ac]");if(!b||d.dataset.busy)return;const a=b.dataset.ac;if(a==="cancel")return finish(null);if(a==="reset")return reset();if(a!=="save")return;d.dataset.busy="1";b.disabled=true;status.textContent="Preparing image…";try{
+    const out=document.createElement("canvas"),max=kind==="avatar"?640:kind==="wallpaper"?1920:1600;out.width=ratio>=1?max:Math.max(1,Math.round(max*ratio));out.height=ratio>=1?Math.max(1,Math.round(max/ratio)):max;draw(out,out.getContext("2d"));let blob;for(const q of [.9,.82,.7,.55]){blob=await new Promise(r=>out.toBlob(r,"image/jpeg",q));if(blob&&blob.size<=3*1024*1024)break}if(!blob||blob.size>3*1024*1024)throw Error("Cropped image is too large.");status.textContent="Uploading to private storage…";const value=await upload(blob);finish(value);
+   }catch(err){status.textContent=err.message;delete d.dataset.busy;b.disabled=false}});
+   d.showModal();renderCrop();
+  })
+ }
+ function attach(form,field,kind){
+  if(!field||field.dataset.cropAttached)return;field.dataset.cropAttached="1";
+  const box=document.createElement("div");box.className="aw-media-control";
+  const btn=document.createElement("button");btn.type="button";btn.className="aw-button";btn.textContent="＋ Upload from device";
+  const picker=document.createElement("input");picker.type="file";picker.accept="image/*";picker.hidden=true;
+  const preview=document.createElement("img");preview.alt="Selected image preview";preview.className="aw-media-preview";preview.referrerPolicy="no-referrer";
+  const note=document.createElement("small");note.className="aw-muted";note.setAttribute("role","status");
+  const refresh=()=>{const url=mediaUrl(field.value);preview.hidden=!url;if(url)preview.src=url;else preview.removeAttribute("src")};
+  box.append(btn,picker,preview,note);field.insertAdjacentElement("afterend",box);refresh();
+  field.addEventListener("change",refresh);btn.addEventListener("click",()=>picker.click());
+  picker.addEventListener("change",async()=>{const file=picker.files?.[0];picker.value="";if(!file)return;btn.disabled=true;try{const value=await crop(file,kind);if(!value||!field.isConnected)return;field.value=value;field.dispatchEvent(new Event("change",{bubbles:true}));note.textContent="Image uploaded. Save changes to keep it in this entry.";refresh()}catch(err){note.textContent=err.message}finally{btn.disabled=false}});
+ }
+ return {attach,hydrate,mediaUrl,clearOwner:()=>revoke(ownerMedia)};
+}
+  const media=installMedia("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzbWFwbWl4ZnBpd3ZvcHRwYnh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwNTg2NDUsImV4cCI6MjExMDYzNDY0NX0.pNA6nxkiLKQVXtk_dN0Jy0rLJK3w1qZiniw3j3X4ACw");
+  const mediaUrl=v=>media.mediaUrl(v);
   async function loadPublic(){
-    try{publicRows=await req(base+"?select=*&published=eq.true&order=position.asc,created_at.asc",{token:null});loaded=true;loadError="";readAppearance();applyAppearance()}
+    try{publicRows=await req(base+"?select=*&published=eq.true&order=position.asc,created_at.asc",{token:null});loaded=true;loadError="";await media.hydrate(publicRows);readAppearance();applyAppearance()}
     catch(e){loadError=e.message;loaded=true}
     if(state.screen==="app"&&state.view!=="ammar-admin"&&state.view!=="ammar-edit"&&state.view!=="ammar-login")render();
   }
-  async function loadAdmin(){allRows=await req(base+"?select=*&order=position.asc,created_at.asc");}
+  async function loadAdmin(){allRows=await req(base+"?select=*&order=position.asc,created_at.asc");await media.hydrate(allRows,true)}
   const displayRows=app=>(work.preview()?allRows:publicRows).filter(x=>x.app===app);
   function empty(){return '<p class="fine-title ammar-empty">'+E(!loaded?"Loading…":loadError?"Could not load content. Please refresh.":"Nothing here yet.")+'</p>'}
   function frame(header,html,convo=false){
@@ -68,32 +141,32 @@
   function photoMarkup(items){
     if(state.view==="ammar-detail"){
       const r=items.find(x=>x.id===state.note);if(!r){state.view=null;return photoMarkup(items)}
-      const url=safeUrl(r.url);
+      const url=mediaUrl(r.url);
       return [pageHeader("Photos",r.title), (url?'<img class="ammar-photo-full" src="'+E(url)+'" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':"")+'<h2>'+E(r.title)+'</h2><p class="fine-title">'+E(r.subtitle)+'</p><div class="note-text">'+E(r.body)+'</div>'];
     }
-    return [pageHeader("Home","Photos"),'<div class="large-title">Photos</div><p class="smallcaps">Library · '+items.length+'</p><div class="ammar-photo-grid">'+items.map(r=>'<button type="button" data-ammar="detail" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+'">'+(safeUrl(r.url)?'<img src="'+E(safeUrl(r.url))+'" loading="lazy" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':E(r.title))+'</button>').join("")+'</div>'+(items.length?"":empty())];
+    return [pageHeader("Home","Photos"),'<div class="large-title">Photos</div><p class="smallcaps">Library · '+items.length+'</p><div class="ammar-photo-grid">'+items.map(r=>'<button type="button" data-ammar="detail" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" loading="lazy" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':E(r.title))+'</button>').join("")+'</div>'+(items.length?"":empty())];
   }
 function messages(items){
  const groups=new Map();
- const avatar=(r,name)=>safeUrl(r?.url)?'<img class="ammar-contact-avatar" src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':E(name.slice(0,2).toUpperCase());
+ const avatar=(r,name)=>mediaUrl(r?.url)?'<img class="ammar-contact-avatar" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':E(name.slice(0,2).toUpperCase());
  for(const r of items.filter(r=>r.kind==="thread"))groups.set(r.id,{name:r.title,profile:r,arr:[]});
  for(const r of items){if(r.kind==="message"){groups.get(r.parent_id)?.arr.push(r)}else if(!r.kind||r.kind==="entry"){if(!groups.has(r.title))groups.set(r.title,{name:r.title,arr:[]});groups.get(r.title).arr.push(r)}}
  if(state.view==="ammar-thread"){
   const g=groups.get(state.thread);
   if(!g){state.view=null;return messages(items)}
   return ['<button class="plain-btn" data-action="back">‹ Messages</button><div class="convo-head"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><div class="contact-name">'+E(g.name)+'</div></div><span style="width:75px"></span>',
-  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+g.arr.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(safeUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+'</div><div class="convo-local">Read-only conversation</div></div>',true];
+  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+g.arr.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+'</div><div class="convo-local">Read-only conversation</div></div>',true];
  }
  return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
 }
 function instagram(items){
  const accounts=items.filter(r=>r.kind==="account"),posts=items.filter(r=>r.kind==="post"&&accounts.some(a=>a.id===r.parent_id));
- const avatar=a=>safeUrl(a?.url)?'<img class="ammar-ig-avatar" src="'+E(safeUrl(a.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="ammar-ig-avatar ammar-ig-initial">'+E((a?.title||"?").slice(0,2).toUpperCase())+'</span>';
+ const avatar=a=>mediaUrl(a?.url)?'<img class="ammar-ig-avatar" src="'+E(mediaUrl(a.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="ammar-ig-avatar ammar-ig-initial">'+E((a?.title||"?").slice(0,2).toUpperCase())+'</span>';
  const profile=state.view==="ammar-ig-profile"?accounts.find(a=>a.id===state.note):null;
  const list=profile?posts.filter(p=>p.parent_id===profile.id):posts;
  const header=pageHeader("Home","Instagram",work.active()?'<button class="round-action" data-ammar="quick-ig" aria-label="Manage Instagram">＋</button>':"");
  const profileHtml=profile?'<div class="ammar-ig-profile">'+avatar(profile)+'<div><strong>'+E(profile.title)+'</strong><p>'+E(profile.subtitle)+'</p><p>'+E(profile.body)+'</p><small>'+list.length+' posts</small></div></div>':'<div class="ammar-ig-accounts">'+accounts.map(a=>'<button data-ammar="ig-profile" data-id="'+E(a.id)+'">'+avatar(a)+'<small>'+E(a.title)+'</small></button>').join("")+'</div>';
- const feed=list.map(p=>{const a=accounts.find(a=>a.id===p.parent_id);return '<article class="ammar-ig-post"><button class="ammar-ig-author" data-ammar="ig-profile" data-id="'+E(a.id)+'">'+avatar(a)+'<strong>'+E(a.title)+'</strong><span>···</span></button>'+(safeUrl(p.url)?'<img class="ammar-ig-image" src="'+E(safeUrl(p.url))+'" alt="Post by '+E(a.title)+'" referrerpolicy="no-referrer">':"")+'<div class="ammar-ig-actions" aria-hidden="true">♡　♧　➤ <span>♧</span></div><p><strong>'+E(a.title)+'</strong> '+E(p.body)+'</p><small>'+E(p.subtitle)+'</small></article>'}).join("");
+ const feed=list.map(p=>{const a=accounts.find(a=>a.id===p.parent_id);return '<article class="ammar-ig-post"><button class="ammar-ig-author" data-ammar="ig-profile" data-id="'+E(a.id)+'">'+avatar(a)+'<strong>'+E(a.title)+'</strong><span>···</span></button>'+(mediaUrl(p.url)?'<img class="ammar-ig-image" src="'+E(mediaUrl(p.url))+'" alt="Post by '+E(a.title)+'" referrerpolicy="no-referrer">':"")+'<div class="ammar-ig-actions" aria-hidden="true">♡　♧　➤ <span>♧</span></div><p><strong>'+E(a.title)+'</strong> '+E(p.body)+'</p><small>'+E(p.subtitle)+'</small></article>'}).join("");
  return [header,'<div class="ammar-ig-feed">'+(profile?'<button class="plain-btn" data-ammar="ig-home">‹ Feed</button>':'<div class="ammar-ig-wordmark">Instagram</div>')+profileHtml+feed+(list.length?"":empty())+'</div>'];
 }
   function entryList(app,items){
@@ -101,7 +174,7 @@ function instagram(items){
     if(state.view==="ammar-detail"){
       const r=items.find(x=>x.id===state.note);
       if(!r){state.view=null;return entryList(app,items)}
-      const url=safeUrl(r.url);
+      const url=mediaUrl(r.url);
       return [pageHeader(title,r.title),'<p class="fine-title">'+E(r.subtitle)+'</p><h2 class="large-title" style="font-size:26px">'+E(r.title)+'</h2><div class="note-text">'+E(r.body)+'</div>'+(url?'<p><a class="ammar-link" href="'+E(url)+'" target="_blank" rel="noopener noreferrer">Open link ↗</a></p>':"")];
     }
     let body='<div class="large-title">'+E(title)+'</div>';
@@ -131,7 +204,7 @@ function workspace(){
  let selected=null,parent=null,draft=null,preview=false,filter="",saving=false,error="";
  const groups=[["Social",["instagram"]],["Messaging",["messages","mail","phone","about"]],["Library",["photos","notes","music"]],["Utilities",["calendar","clock","safari"]],["Personalization",["settings"]]];
  const A=(a,t,extra="")=>'<button type="button" class="aw-button" data-aw="'+a+'" '+extra+'>'+E(t)+'</button>';
- const img=(r,cls="aw-avatar")=>safeUrl(r?.url)?'<img class="'+cls+'" src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="'+cls+' aw-initial">'+E((r?.title||"?").slice(0,2).toUpperCase())+'</span>';
+ const img=(r,cls="aw-avatar")=>mediaUrl(r?.url)?'<img class="'+cls+'" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="'+cls+' aw-initial">'+E((r?.title||"?").slice(0,2).toUpperCase())+'</span>';
  const rows=()=>allRows.filter(r=>r.app===selected);
  const roots=()=>rows().filter(r=>r.kind===(selected==="messages"?"thread":"account"));
  const children=()=>rows().filter(r=>r.parent_id===parent);
@@ -165,9 +238,9 @@ function workspace(){
     const list=children();
     html='<div class="aw-section-head"><div class="aw-person">'+img(p)+'<div><h2>'+E(p.title)+'</h2><small>'+E(p.subtitle)+'</small></div></div>'+A("parent-edit","Edit profile")+A("root","Back")+'</div>';
     if(selected==="messages"){
-     html+='<div class="aw-chat">'+(list.length?list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'">'+(safeUrl(r.url)?'<img src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<span>'+E(r.body)+'</span><small>'+E(r.subtitle)+' · '+(r.published?"Published":"Draft")+'</small></button>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><label><input name="published" type="checkbox"> Publish</label></div><div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
+     html+='<div class="aw-chat">'+(list.length?list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<span>'+E(r.body)+'</span><small>'+E(r.subtitle)+' · '+(r.published?"Published":"Draft")+'</small></button>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><label><input name="published" type="checkbox"> Publish</label></div><div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
     }else{
-     html+=A("new-post","＋ New post")+'<div class="aw-post-grid">'+list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+'>'+ (safeUrl(r.url)?'<img src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<p>'+E(r.body||r.subtitle||"Post")+'</p>'+mark(r)+'</button>').join("")+'</div>'+(list.length?"":'<p class="aw-muted">No posts yet.</p>');
+     html+=A("new-post","＋ New post")+'<div class="aw-post-grid">'+list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+'>'+ (mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<p>'+E(r.body||r.subtitle||"Post")+'</p>'+mark(r)+'</button>').join("")+'</div>'+(list.length?"":'<p class="aw-muted">No posts yet.</p>');
     }
    }else{
     html='<div class="aw-section-head"><h2>'+E(selected==="messages"?"Messages":"Instagram accounts")+'</h2>'+A("new-root",selected==="messages"?"✎ New chat":"＋ Add account")+'</div><div class="aw-list">'+roots().map(r=>'<button type="button" class="aw-list-row" data-aw="parent" '+attrs(r)+'>'+img(r)+'<span><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||"")+'</small></span>'+mark(r)+'</button>').join("")+'</div>';
@@ -178,6 +251,9 @@ function workspace(){
    html='<div class="aw-section-head"><h2>'+E(titles[selected])+'</h2>'+A("new","＋ Add content")+'</div><div class="aw-list">'+rows().map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row">'+(selected==="photos"?img(r):"")+'<span><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||r.body.slice(0,100))+'</small></span>'+mark(r)+'</button>').join("")+'</div>'+(rows().length?"":'<p class="aw-muted">Nothing here yet. Add your first entry.</p>');
   }
   panel.innerHTML=head+(error?'<p class="aw-error" role="status">'+E(error)+'</p>':"")+'<div class="aw-content">'+html+'</div>';
+  const form=panel.querySelector("#aw-appearance,#aw-entry,#aw-compose");
+  if(form){if(form.id==="aw-appearance"){media.attach(form,form.elements.lock,"wallpaper");media.attach(form,form.elements.home,"wallpaper")}else if(form.id==="aw-compose"){media.attach(form,form.elements.url,"gallery")}else if(draft){const kind=draft.kind;const cropKind=["thread","account"].includes(kind)||selected==="about"?"avatar":kind==="post"?"post":kind==="message"||selected==="photos"?"gallery":null;if(cropKind)media.attach(form,form.elements.url,cropKind)}}
+
  }
  async function persist(d){
   if(!admin||!session)throw Error("Sign in first.");
@@ -245,7 +321,7 @@ function workspace(){
     return origBack();
   };
   async function signOut(){
-    const old=session;session=null;admin=false;allRows=[];editing=null;
+    const old=session;session=null;admin=false;allRows=[];editing=null;media.clearOwner();
     if(old)try{await req("/auth/v1/logout",{method:"POST",token:old.access_token})}catch{}
     state.view=null;notice="Signed out.";work.reset();render();
   }
