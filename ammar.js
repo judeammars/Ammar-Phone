@@ -103,6 +103,15 @@
     return new Intl.DateTimeFormat("en-US",{weekday:"long",day:"numeric",month:"long",timeZone:fixed?"UTC":"Asia/Jakarta"}).format(fixed?new Date(a.lockDate+"T12:00:00Z"):new Date());
   }
   function applyLockDate(){const el=$("lock-date");if(el)el.textContent=formatLockDate(appearancePreview||appearance)}
+  let obbyStop=null,obbyLoading=null,obbyHost=null;
+  function stopObby(){if(obbyStop){obbyStop();obbyStop=null}obbyHost=null}
+  function loadObby(){if(window.AmmarObby)return Promise.resolve(window.AmmarObby);if(!obbyLoading)obbyLoading=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="./ammar-obby.js";script.onload=()=>window.AmmarObby?resolve(window.AmmarObby):reject(Error("Game unavailable."));script.onerror=()=>reject(Error("Could not load the game."));document.head.append(script)}).catch(err=>{obbyLoading=null;throw err});return obbyLoading}
+  function renderObby(){
+    if(obbyHost?.isConnected)return;
+    frame(pageHeader("Home","Roblox"),'<div class="ammar-obby"><div class="ob-hud"><div><strong>Pastel Obby</strong><small class="ob-stage">Stage 1 / 10</small></div><span class="ob-attempts">Falls: 0</span><button class="ob-reset" type="button" aria-label="Respawn">↻</button></div><div class="ob-world"><canvas aria-label="3D obstacle course"></canvas><div class="ob-loading">Loading game…</div><div class="ob-win" hidden><strong>Obby complete! ♡</strong><p>You made it to the end.</p><button class="ob-replay" type="button">Play again</button></div><div class="ob-joystick" aria-label="Movement joystick"><span class="ob-knob"></span></div><button type="button" class="ob-jump" aria-label="Jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div><div class="ob-help">WASD / arrow keys · Space to jump<br>Or use the joystick and jump button.</div></div>');
+    const host=document.querySelector("#phone .ammar-obby");obbyHost=host;
+    loadObby().then(game=>{if(obbyHost!==host||!host.isConnected||state.screen!=="app"||state.app!=="roblox")return;obbyStop=game.mount(host);host.querySelector(".ob-loading").hidden=true}).catch(err=>{if(obbyHost===host&&host.isConnected){host.querySelector(".ob-loading").textContent=err.message;obbyHost=null}});
+  }
   const originalLayer=layer;
   function readAppearance(){
     const r=publicRows.find(x=>x.id===APPEARANCE_ID&&x.app==="settings");
@@ -120,7 +129,7 @@
     p.classList.toggle("dark-ui",state.screen==="app"&&darkMode);
     p.classList.toggle("ammar-light-ui",state.screen==="app"&&!darkMode);applyLockDate();
   }
-  layer=function(which){if(which!=="app")stopPlayback();originalLayer(which);applyAppearance()};
+  layer=function(which){if(which!=="app")stopPlayback();if(which!=="app"||state.app!=="roblox")stopObby();originalLayer(which);applyAppearance()};
   function appearanceForm(a){
     return '<div class="aw-section-head"><h2>Wallpaper & Appearance</h2></div><p class="aw-muted">Customize the phone for everyone. Preview changes before saving.</p><form id="aw-appearance" class="ammar-form aw-form"><div class="aw-theme-options">'+["light","dark"].map(t=>'<label class="aw-theme-choice"><input type="radio" name="theme" value="'+t+'" '+(a.theme===t?"checked":"")+'><span class="aw-theme-sample '+t+'"><i></i><i></i><i></i></span><strong>'+ (t==="light"?"Light":"Dark")+'</strong></label>').join("")+'</div><label>Lock Screen wallpaper URL<input name="lock" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.lock)+'"></label><div class="aw-lock-date-settings"><h3>Lock Screen Date</h3><label>Date mode<select name="lockDateMode"><option value="auto" '+(a.lockDateMode!=="custom"?"selected":"")+'>Automatic · current date</option><option value="custom" '+(a.lockDateMode==="custom"?"selected":"")+'>Custom · fixed story date</option></select></label><label>Custom date<input type="date" name="lockDate" min="0001-01-01" max="9999-12-31" value="'+E(a.lockDate||jakartaDate())+'" '+(a.lockDateMode==="custom"?"":"disabled")+'></label><p class="aw-muted">Changes the date shown on the Lock Screen only. The clock stays live.</p></div><button type="button" class="aw-button" data-aw="preview-lock">Preview Lock Screen</button><label>Home Screen wallpaper URL<input name="home" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.home)+'"></label><button type="button" class="aw-button" data-aw="preview-home">Preview Home Screen</button><button type="button" class="aw-button" data-aw="copy-wallpaper">Use lock wallpaper for Home Screen</button><button type="button" class="aw-button" data-aw="reset-appearance">Restore original wallpaper & dark theme</button><p class="aw-muted">Empty URLs restore the original wallpaper. Saved settings are public.</p><button class="aw-primary" type="submit">Save appearance</button></form>';
   }
@@ -843,6 +852,8 @@ function workspace(){
   render=function(){
     stopPlayback();pendingPlayback=null;
     if(state.screen!=="app")return;
+    if(state.app==="roblox"){renderObby();return}
+    stopObby();
     if(state.app==="calculator"){origRender();return}
     const rows=displayRows(state.app);
     const result=state.app==="settings"?settings():state.app==="messages"?messages(rows):state.app==="photos"?photoMarkup(rows):state.app==="instagram"?instagram(rows):entryList(state.app,rows);
@@ -916,6 +927,8 @@ function workspace(){
     finally{busy=false;if(submit)submit.disabled=false}
     render();
   });
+  // Local Roblox-inspired game icon, no external asset required.
+  if(!$("apps-grid").querySelector('[data-app="roblox"]'))$("apps-grid").insertAdjacentHTML("beforeend",'<button class="app-button" data-app="roblox" aria-label="Open Roblox"><span class="app-icon icon-roblox"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f5f5f7" fill-rule="evenodd" d="M13 3 61 13 51 61 3 51Zm12 22-3 14 14 3 3-14Z"/></svg></span><span class="app-name">Roblox</span></button>');
   // Keep the original device shell and icons, but isolate old AU content and local browser state.
   notes=[];threads=[];letters=[];photoItems.splice(0);nakulaPlaylist.splice(0);
   const refreshClock=()=>{nakulaStoryMinutes=Math.floor((Date.now()-nakulaStoryEpoch)/60000);now();applyLockDate()};
