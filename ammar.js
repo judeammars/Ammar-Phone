@@ -55,14 +55,14 @@ function messages(items){
   return ['<button class="plain-btn" data-action="back">‹ Messages</button><div class="convo-head"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><div class="contact-name">'+E(g.name)+'</div></div><span style="width:75px"></span>',
   '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+g.arr.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(safeUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+'</div><div class="convo-local">Read-only conversation</div></div>',true];
  }
- return [pageHeader("Home","Messages"),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
+ return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
 }
 function instagram(items){
  const accounts=items.filter(r=>r.kind==="account"),posts=items.filter(r=>r.kind==="post"&&accounts.some(a=>a.id===r.parent_id));
  const avatar=a=>safeUrl(a?.url)?'<img class="ammar-ig-avatar" src="'+E(safeUrl(a.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="ammar-ig-avatar ammar-ig-initial">'+E((a?.title||"?").slice(0,2).toUpperCase())+'</span>';
  const profile=state.view==="ammar-ig-profile"?accounts.find(a=>a.id===state.note):null;
  const list=profile?posts.filter(p=>p.parent_id===profile.id):posts;
- const header=pageHeader("Home","Instagram");
+ const header=pageHeader("Home","Instagram",work.active()?'<button class="round-action" data-ammar="quick-ig" aria-label="Manage Instagram">＋</button>':"");
  const profileHtml=profile?'<div class="ammar-ig-profile">'+avatar(profile)+'<div><strong>'+E(profile.title)+'</strong><p>'+E(profile.subtitle)+'</p><p>'+E(profile.body)+'</p><small>'+list.length+' posts</small></div></div>':'<div class="ammar-ig-accounts">'+accounts.map(a=>'<button data-ammar="ig-profile" data-id="'+E(a.id)+'">'+avatar(a)+'<small>'+E(a.title)+'</small></button>').join("")+'</div>';
  const feed=list.map(p=>{const a=accounts.find(a=>a.id===p.parent_id);return '<article class="ammar-ig-post"><button class="ammar-ig-author" data-ammar="ig-profile" data-id="'+E(a.id)+'">'+avatar(a)+'<strong>'+E(a.title)+'</strong><span>···</span></button>'+(safeUrl(p.url)?'<img class="ammar-ig-image" src="'+E(safeUrl(p.url))+'" alt="Post by '+E(a.title)+'" referrerpolicy="no-referrer">':"")+'<div class="ammar-ig-actions" aria-hidden="true">♡　♧　➤ <span>♧</span></div><p><strong>'+E(a.title)+'</strong> '+E(p.body)+'</p><small>'+E(p.subtitle)+'</small></article>'}).join("");
  return [header,'<div class="ammar-ig-feed">'+(profile?'<button class="plain-btn" data-ammar="ig-home">‹ Feed</button>':'<div class="ammar-ig-wordmark">Instagram</div>')+profileHtml+feed+(list.length?"":empty())+'</div>'];
@@ -121,7 +121,7 @@ function workspace(){
   const head='<header class="aw-header"><div><span class="aw-eyebrow">OWNER WORKSPACE</span><h1>Make it yours.</h1></div>'+A("logout","Sign out")+'</header><div class="aw-toolbar">'+A("home","Apps")+(selected?'<span> / '+E(titles[selected])+'</span>':"")+'<label class="aw-preview"><input type="checkbox" data-aw-preview '+(preview?"checked":"")+'> Preview drafts</label></div>';
   let html="";
   if(!selected){
-   html='<p class="aw-muted">Select an app to edit its contents. Your phone on the left is a live preview.</p>'+groups.map(([name,apps])=>'<section class="aw-category"><h2>'+E(name)+'</h2><div class="aw-grid">'+apps.map(id=>'<button type="button" class="aw-tile" data-aw="app" data-app-id="'+id+'">'+appIcon({id,label:titles[id]}).replace(/^<button[^>]*>/,"").replace(/<\/button>$/,"")+'<small>'+allRows.filter(r=>r.app===id&&!r.parent_id).length+' entries</small></button>').join("")+'</div></section>').join("");
+   html='<p class="aw-muted">Select an app to edit its contents. Your phone on the left is a live preview.</p>'+groups.map(([name,apps])=>'<section class="aw-category"><h2>'+E(name)+'</h2><div class="aw-grid">'+apps.map(id=>'<button type="button" class="aw-tile" data-aw="app" data-app-id="'+id+'">'+appIcon({id,label:titles[id]}).replace(/^<button[^>]*>/,"") .replace(/<\/button>$/,"").replace(/\sid="cal-icon-(?:day|number)"/g,"")+'<small>'+allRows.filter(r=>r.app===id&&!r.parent_id).length+' entries</small></button>').join("")+'</div></section>').join("");
   }else if(draft){
    const d=draft,kind=d.kind||"entry",msg=kind==="message",post=kind==="post";
    html='<div class="aw-section-head"><h2>'+E(d.id?"Edit "+kind:"New "+kind)+'</h2>'+A("cancel","Cancel")+'</div><form id="aw-entry" class="ammar-form aw-form">'+(msg||post?'<p class="aw-muted">'+E(getParent()?.title||d.title)+'</p>':field("title",kind==="thread"?"Contact name":kind==="account"?"Instagram username":selected==="music"?"Song title":"Title",d.title,"text",true))+
@@ -196,7 +196,7 @@ function workspace(){
   try{const result=await persist(d);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}show();syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
  });
  mq.addEventListener("change",show);
- return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin,selectApp(id){selected=id;parent=null;draft=null;show()},reset(){selected=null;parent=null;draft=null;preview=false;show()}};
+ return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin&&mq.matches,selectApp(id){selected=id;parent=null;draft=null;show()},quick(app,kind){selected=app;parent=null;draft=newDraft(kind);show()},reset(){selected=null;parent=null;draft=null;preview=false;show()}};
 }
   const work=workspace();
   render=function(){
@@ -219,7 +219,9 @@ function workspace(){
   document.addEventListener("click",async e=>{
     const el=e.target.closest("[data-ammar]");if(!el)return;
     const a=el.dataset.ammar;notice="";
-    if(a==="ig-profile"){state.note=el.dataset.id;state.view="ammar-ig-profile"}
+    if(a==="quick-chat"&&work.active()){work.quick("messages","thread");return}
+    else if(a==="quick-ig"&&work.active()){work.quick("instagram","account");return}
+    else if(a==="ig-profile"){state.note=el.dataset.id;state.view="ammar-ig-profile"}
     else if(a==="ig-home"){state.note=null;state.view=null}
     else if(a==="detail"){state.note=el.dataset.id;state.view="ammar-detail"}
     else if(a==="thread"){state.thread=el.dataset.name;state.view="ammar-thread"}
