@@ -259,3 +259,51 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 .aw-bulk-row strong{font-size:13px;overflow-wrap:anywhere}
 .aw-bulk-row small{font-size:12px;color:var(--bulk-sub);overflow-wrap:anywhere}
 .aw-bulk-footer{justify-content:flex-end}
+
+
+/* Photos: iPhone-style Library and Albums navigation. */
+#phone #app-content:has(.ammar-gallery-tabs){display:flex;flex-direction:column;min-height:0;padding:0!important;overflow:hidden!important}
+#phone .ammar-gallery-content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:16px 0 24px}
+#phone .ammar-gallery-content>.large-title,#phone .ammar-gallery-content>.smallcaps,#phone .ammar-gallery-content>.ammar-empty{margin-left:18px;margin-right:18px}
+#phone .ammar-gallery-content>.large-title{margin-bottom:8px}
+#phone .ammar-gallery-content .ammar-photo-grid{gap:2px}
+#phone .ammar-album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;padding:6px 18px}
+#phone .ammar-album-card{display:grid;text-align:left;gap:4px;min-width:0;color:inherit;border:0;background:none;padding:0;cursor:pointer;font:inherit}
+#phone .ammar-album-cover{aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:#8882;color:#929299}
+#phone .ammar-album-cover img{display:block;width:100%;height:100%;object-fit:cover}
+#phone .ammar-album-cover svg{width:36px;height:36px}
+#phone .ammar-album-card strong{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#phone .ammar-album-card small{font-size:12px;color:#8e8e93}
+#phone .ammar-gallery-tabs{display:flex;flex:none;justify-content:space-evenly;align-items:center;padding:9px 12px 22px;border-top:1px solid #dedee4;background:#f8f8f9}
+#phone .ammar-gallery-tabs button{display:grid;justify-items:center;gap:3px;flex:1;border:0;background:transparent;color:#8e8e93;padding:2px;font:600 10px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer}
+#phone .ammar-gallery-tabs button.active{color:#007aff}
+#phone .ammar-gallery-tabs svg{width:24px;height:24px}
+#phone.in-app.dark-ui .ammar-gallery-tabs{background:#1c1c1e;border-color:#36363c}
+#phone.in-app.dark-ui .ammar-gallery-tabs button.active{color:#0a84ff}
+/* Album organization in Owner Workspace and modal. */
+#ammar-workspace .aw-gallery-tabs,#ammar-workspace .aw-gallery-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#ammar-workspace .aw-gallery-tabs{margin-bottom:14px}
+#ammar-workspace .aw-gallery-tabs [aria-pressed=true]{color:#fff;background:#007aff;border-color:#007aff}
+#ammar-workspace .aw-gallery-album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px}
+#ammar-workspace .aw-gallery-album{display:grid;gap:5px;text-align:left;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+#ammar-workspace .aw-gallery-album strong,#ammar-workspace .aw-gallery-album small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ammar-workspace .aw-gallery-album strong{font-size:14px}
+#ammar-workspace .aw-gallery-album small{font-size:11px;opacity:.6}
+#ammar-workspace .aw-gallery-cover{aspect-ratio:1;display:grid;place-items:center;background:#8882;border-radius:12px;overflow:hidden}
+#ammar-workspace .aw-gallery-cover img{width:100%;height:100%;object-fit:cover}
+#ammar-workspace .aw-gallery-cover>span{font-size:32px;opacity:.45}
+.ammar-album-dialog .aw-album-form{display:grid;gap:12px}
+.ammar-album-dialog label:not(.aw-album-choice):not(.aw-album-publish){display:grid;gap:6px;font-size:13px;color:var(--bulk-sub)}
+.ammar-album-dialog input[name=title]{box-sizing:border-box;width:100%;padding:11px;border:1px solid var(--bulk-line);border-radius:10px;background:var(--bulk-field);color:var(--bulk-text);font:inherit;font-size:14px}
+.aw-album-publish{display:flex;align-items:center;gap:8px;font-size:13px}
+.aw-album-select-head{display:flex;align-items:center;gap:8px}
+.aw-album-count{flex:1;font-size:13px}
+.aw-album-select-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:38dvh;overflow:auto;padding:3px}
+.aw-album-choice{position:relative;display:grid;gap:4px;min-width:0;padding:6px;border:1px solid var(--bulk-line);border-radius:10px;cursor:pointer}
+.aw-album-choice:has(input:checked){border-color:#007aff;box-shadow:0 0 0 1px #007aff}
+.aw-album-choice img,.aw-album-placeholder{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:var(--bulk-field)}
+.aw-album-placeholder{display:grid;place-items:center;font-size:24px}
+.aw-album-choice input{position:absolute;top:9px;right:9px;width:18px;height:18px;accent-color:#007aff}
+.aw-album-choice>span:not(.aw-album-placeholder){font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.aw-album-choice small,.aw-album-status{font-size:12px;color:var(--bulk-sub)}
+.ammar-album-dialog [data-album=delete]{color:#ff453a;margin-right:auto}
