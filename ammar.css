@@ -14,3 +14,28 @@ body.ammar-desktop-editor #ammar-workspace:not([hidden]){display:block;flex:1 1 
 
 .aw-theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:8px}.aw-form .aw-theme-choice{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:9px;cursor:pointer;padding:12px;border:1px solid #39393e;border-radius:14px}.aw-theme-choice:has(input:checked){border-color:#0a84ff;box-shadow:0 0 0 1px #0a84ff}.aw-theme-choice input{accent-color:#0a84ff}.aw-theme-choice strong{grid-column:2;font-size:14px}.aw-theme-sample{display:grid;gap:7px;padding:15px 9px;border-radius:12px;min-height:80px;background:#f2f2f7;border:1px solid #c6c6cc}.aw-theme-sample.dark{background:#0b0b0d;border-color:#414146}.aw-theme-sample i{display:block;height:12px;border-radius:5px;background:#dddde3}.aw-theme-sample i:first-child{width:68%;background:#007aff}.aw-theme-sample.dark i{background:#333337}.aw-theme-sample.dark i:first-child{background:#0a84ff}
 #phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) #app-screen,#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) #app-content{background:#fff!important;color:#111216!important}#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) #app-header{background:#f9f9fb!important;color:#111216!important;border-color:#e5e5ea!important}#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) .statusbar{color:#151515!important}#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) .home-bar{background:#111!important}#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) .large-title,#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) .app-title,#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) .thread-name,#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) .row-main strong{color:#111216!important}#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) .thread,#phone.in-app.ammar-light-ui:not(.nakula-calculator-mode) .ios-row{background:#fff!important;color:#111216!important;border-color:#e5e5ea!important}#phone.in-app.ammar-light-ui .bubble-row.them .bubble{background:#e5e5ea!important;color:#111!important}
+
+
+/* Owner workspace follows the same effective appearance as the phone. */
+@media(min-width:900px){
+body.ammar-desktop-editor.ammar-workspace-light .site{background:#f2f2f7!important}
+body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){color:#17171b;color-scheme:light;--aw-bg:#f2f2f7;--aw-card:#fff;--aw-soft:#e9e9ef;--aw-line:#d8d8df;--aw-text:#17171b;--aw-muted:#63636e}
+#ammar-workspace[data-theme="light"] .aw-header{border-color:var(--aw-line)}
+#ammar-workspace[data-theme="light"] :is(.aw-eyebrow,.aw-toolbar,.aw-muted,.aw-state,.aw-tile small,.aw-person small,.aw-list-row small){color:var(--aw-muted)}
+#ammar-workspace[data-theme="light"] :is(.aw-tile,.aw-list-row,.aw-form,.aw-compose,.aw-post-grid button){background:var(--aw-card);color:var(--aw-text);border-color:var(--aw-line)}
+#ammar-workspace[data-theme="light"] .aw-tile .app-name{color:var(--aw-text)!important}
+#ammar-workspace[data-theme="light"] .aw-button{background:var(--aw-card);color:var(--aw-text);border-color:var(--aw-line)}
+#ammar-workspace[data-theme="light"] :is(.aw-button,.aw-tile,.aw-list-row,.aw-post-grid button):hover{background:var(--aw-soft)}
+#ammar-workspace[data-theme="light"] .aw-primary{background:#007aff;color:white;border-color:#007aff}
+#ammar-workspace[data-theme="light"] .aw-form label{color:var(--aw-text)}
+#ammar-workspace[data-theme="light"] :is(.aw-form,.aw-compose) :is(input:not([type=checkbox]):not([type=radio]),textarea,select){background:#f7f7fa;color:var(--aw-text);border-color:var(--aw-line)}
+#ammar-workspace[data-theme="light"] :is(.aw-form,.aw-compose) :is(input,textarea)::placeholder{color:#73737e}
+#ammar-workspace[data-theme="light"] .aw-theme-choice{border-color:var(--aw-line)}
+#ammar-workspace[data-theme="light"] .aw-theme-choice:has(input:checked){border-color:#007aff}
+#ammar-workspace[data-theme="light"] .aw-chat{background:#fff;border-color:var(--aw-line)}
+#ammar-workspace[data-theme="light"] .aw-bubble.them{background:#e5e5ea;color:#17171b}
+#ammar-workspace[data-theme="light"] .aw-bubble.me{background:#007aff;color:#fff}
+#ammar-workspace[data-theme="light"] .aw-initial{background:#dadae1;color:#34343b}
+#ammar-workspace[data-theme="light"] .aw-error{color:#b4232a}
+#ammar-workspace[data-theme="light"] :is(button,input,textarea,select):focus-visible{outline:2px solid #007aff;outline-offset:2px}
+}
