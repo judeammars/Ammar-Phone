@@ -142,6 +142,22 @@ function installMedia(ANON){
   if(!admin||session?.access_token!==token)throw Error("Session changed. Sign in again.");
   const value=prefix+path;ownerMedia.set(value,URL.createObjectURL(blob));return value;
  }
+ // Gallery batches preserve original aspect ratio rather than opening a crop dialog for each photo.
+ async function uploadOriginal(file){
+  if(!/^image\//.test(file.type)&&!/\.(jpg|jpeg|png|webp|avif|gif|bmp|heic|heif|tiff?)$/i.test(file.name))throw Error("Choose an image file.");
+  if(file.size>25*1024*1024)throw Error("Image exceeds 25 MB.");
+  const src=URL.createObjectURL(file),image=new Image();
+  try{
+   image.src=src;await image.decode();
+   const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h)throw Error("Invalid image.");
+   const scale=Math.min(1,1600/Math.max(w,h)),canvas=document.createElement("canvas");
+   canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+   const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+   let blob;for(const q of [.9,.82,.7,.55]){blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",q));if(blob&&blob.size<=3*1024*1024)break}
+   if(!blob||blob.size>3*1024*1024)throw Error("Compressed image is too large.");
+   return await upload(blob);
+  }finally{URL.revokeObjectURL(src)}
+ }
  function crop(file,kind){
   return new Promise(async(resolve,reject)=>{
    if(!/^image\/(jpeg|png|webp|avif|gif|bmp|heic|heif|tiff)$/.test(file.type)&&!/\.(jpg|jpeg|png|webp|avif|gif|bmp|heic|heif|tiff?)$/i.test(file.name)){reject(Error("Choose a supported image file."));return}
@@ -184,7 +200,7 @@ function installMedia(ANON){
   field.addEventListener("change",refresh);btn.addEventListener("click",()=>picker.click());
   picker.addEventListener("change",async()=>{const file=picker.files?.[0];picker.value="";if(!file)return;btn.disabled=true;try{const value=await crop(file,kind);if(!value||!field.isConnected)return;field.value=value;field.dispatchEvent(new Event("change",{bubbles:true}));note.textContent="Image uploaded. Save changes to keep it in this entry.";refresh()}catch(err){note.textContent=err.message}finally{btn.disabled=false}});
  }
- return {attach,hydrate,mediaUrl,clearOwner:()=>revoke(ownerMedia)};
+ return {attach,hydrate,mediaUrl,uploadOriginal,clearOwner:()=>revoke(ownerMedia)};
 }
   const media=installMedia("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzbWFwbWl4ZnBpd3ZvcHRwYnh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwNTg2NDUsImV4cCI6MjExMDYzNDY0NX0.pNA6nxkiLKQVXtk_dN0Jy0rLJK3w1qZiniw3j3X4ACw");
   const mediaUrl=v=>media.mediaUrl(v);
@@ -395,6 +411,7 @@ function workspace(){
  const rows=()=>allRows.filter(r=>r.app===selected);
  const roots=()=>rows().filter(r=>r.kind===(selected==="messages"?"thread":"account"));
  const pendingSends=new Map();
+ let bulkBusy=false;
  const ordered=(a,b)=>Number(a.position)-Number(b.position)||String(a.created_at||"").localeCompare(String(b.created_at||""))||String(a.id).localeCompare(String(b.id));
  const mergeSaved=(rows,row,visible=true)=>{const next=rows.filter(r=>r.id!==row.id);if(visible)next.push(row);return next.sort(ordered)};
  const children=()=>[...rows().filter(r=>r.parent_id===parent),...Array.from(pendingSends.values()).filter(x=>x.row.parent_id===parent).map(x=>x.row)].sort(ordered);
@@ -441,7 +458,7 @@ function workspace(){
    const chat=panel.querySelector(".aw-chat");if(chat)chat.scrollTop=chat.scrollHeight;
    syncPhone();void saveQueued(q);
  }
- window.addEventListener("beforeunload",e=>{if(pendingSends.size){e.preventDefault();e.returnValue=""}});
+ window.addEventListener("beforeunload",e=>{if(pendingSends.size||bulkBusy){e.preventDefault();e.returnValue=""}});
 
  const mark=r=>'<span class="aw-state">'+(r.published?"Published":"Draft")+'</span>';
  const attrs=r=>'data-id="'+E(r.id)+'"';
@@ -451,6 +468,69 @@ function workspace(){
  const getParent=()=>allRows.find(r=>r.id===parent);
  const newDraft=(kind="entry")=>({app:selected,kind,parent_id:["message","post"].includes(kind)?parent:null,title:["message","post"].includes(kind)?getParent()?.title||"":"",subtitle:"",body:"",url:"",direction:"me",position:Math.max(-1,...(parent?children():rows()).map(r=>r.position))+1,published:false});
  function syncPhone(){if(state.screen==="app")render()}
+ function openBulkPhotos(){
+  if(selected!=="photos"||!admin||saving||bulkBusy)return;
+  const dialog=document.createElement("dialog");dialog.className="ammar-bulk-dialog";dialog.dataset.theme=darkMode?"dark":"light";
+  dialog.innerHTML='<div class="aw-bulk-head"><div><h2>Bulk Upload Photos</h2><p>Choose up to 30 images at once. Original proportions are preserved.</p></div><button type="button" class="aw-button" data-bulk="close" aria-label="Close">×</button></div><div class="aw-bulk-options"><label class="aw-button aw-bulk-picker">＋ Select photos<input type="file" accept="image/*" multiple hidden></label><label>Visibility <select name="visibility"><option value="draft">Save as drafts</option><option value="published">Publish all</option></select></label></div><p class="aw-bulk-hint" role="status">No photos selected.</p><div class="aw-bulk-list"></div><div class="aw-bulk-footer"><button type="button" class="aw-button" data-bulk="close">Done</button><button type="button" class="aw-primary" data-bulk="start" disabled>Upload photos</button></div>';
+  document.body.append(dialog);
+  const picker=dialog.querySelector('input[type="file"]'),visibility=dialog.querySelector('[name="visibility"]'),list=dialog.querySelector(".aw-bulk-list"),hint=dialog.querySelector(".aw-bulk-hint"),start=dialog.querySelector('[data-bulk="start"]');
+  let items=[],running=false,started=false;
+  function refresh(){
+   const done=items.filter(x=>x.status==="saved").length,failed=items.filter(x=>x.status==="failed").length;
+   list.innerHTML=items.map(x=>'<div class="aw-bulk-row"><img src="'+E(x.preview)+'" alt=""><div><strong>'+E(x.file.name)+'</strong><small>'+E(x.status==="saved"?"Saved":x.status==="failed"?"Failed: "+x.error:x.status==="uploading"?"Uploading…":"Ready")+'</small></div>'+(!started?'<button type="button" class="aw-button" data-bulk="remove" data-id="'+x.id+'" aria-label="Remove photo">×</button>':"")+'</div>').join("");
+   hint.textContent=items.length?done+" of "+items.length+" saved"+(failed?" · "+failed+" failed":"")+(running?" · Uploading…":""):"No photos selected.";
+   picker.disabled=running||started;visibility.disabled=running||started;start.disabled=running||!items.some(x=>x.status==="ready"||x.status==="failed");
+   start.textContent=running?"Uploading…":failed?"Retry failed photos":"Upload "+(items.length||"")+" photos";
+   for(const b of dialog.querySelectorAll('[data-bulk="close"]'))b.disabled=running;
+  }
+  function close(){
+   if(running)return;
+   if(started&&items.some(x=>x.status!=="saved")&&!confirm("Some photos have not been saved. Close anyway?"))return;
+   for(const x of items)URL.revokeObjectURL(x.preview);
+   dialog.close();dialog.remove();bulkBusy=false;
+   if(admin){show();syncPhone()}
+  }
+  picker.addEventListener("change",()=>{
+   const files=Array.from(picker.files||[]);picker.value="";
+   const room=30-items.length;
+   for(const file of files.slice(0,room))items.push({id:crypto.randomUUID(),file,preview:URL.createObjectURL(file),status:"ready",url:""});
+   refresh();if(files.length>room)hint.textContent="Maximum 30 photos per batch. Remaining photos were not selected.";
+  });
+  dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
+  dialog.addEventListener("keydown",e=>e.stopPropagation());
+  dialog.addEventListener("click",async e=>{
+   const b=e.target.closest("[data-bulk]");if(!b||running)return;
+   if(b.dataset.bulk==="close"){close();return}
+   if(b.dataset.bulk==="remove"&&!started){const x=items.find(x=>x.id===b.dataset.id);if(x)URL.revokeObjectURL(x.preview);items=items.filter(x=>x.id!==b.dataset.id);refresh();return}
+   if(b.dataset.bulk!=="start"||!admin||!session)return;
+   if(!started){
+    if(visibility.value==="published"&&!confirm("Publish all selected photos for visitors?"))return;
+    const first=Math.max(-1,...allRows.filter(r=>r.app==="photos").map(r=>Number(r.position)||0))+1;
+    for(const [i,x] of items.entries()){x.position=first+i;x.published=visibility.value==="published"}
+    started=true;
+   }
+   running=true;bulkBusy=true;saving=true;refresh();
+   const queue=items.filter(x=>x.status==="ready"||x.status==="failed");
+   async function worker(){
+    while(queue.length){
+     const x=queue.shift();x.status="uploading";refresh();
+     try{
+      if(!admin||!session)throw Error("Sign in again.");
+      if(!x.url)x.url=await media.uploadOriginal(x.file);
+      const row={id:x.id,app:"photos",kind:"entry",parent_id:null,title:x.file.name.replace(/\.[^.]+$/,"").trim().slice(0,250)||"Photo",subtitle:"",body:"",url:x.url,direction:"me",position:x.position,published:x.published,updated_at:new Date().toISOString()};
+      const result=await req(base+"?on_conflict=id",{method:"POST",body:row,prefer:"resolution=merge-duplicates,return=representation"});
+      const saved=result?.find(r=>r.id===x.id);if(!saved)throw Error("Save denied.");
+      if(!admin)throw Error("Session ended.");
+      allRows=mergeSaved(allRows,saved);publicRows=mergeSaved(publicRows,saved,!!saved.published);x.status="saved";x.error="";
+     }catch(err){x.status="failed";x.error=err.message||"Upload failed."}
+     refresh();
+    }
+   }
+   try{await Promise.all([worker(),worker()]);if(admin){preview=true;show();syncPhone();if(items.some(x=>x.status==="saved"&&x.published))void media.hydrate(publicRows).then(()=>syncPhone()).catch(()=>{})}}finally{running=false;bulkBusy=false;saving=false;refresh()}
+  });
+  dialog.showModal();refresh();
+ }
+
  function show(){
   const visible=admin&&mq.matches;
   panel.hidden=!visible;document.body.classList.toggle("ammar-desktop-editor",visible);panel.dataset.theme=darkMode?"dark":"light";
@@ -485,7 +565,7 @@ function workspace(){
     if(legacy.length)html+='<h3>Existing entries</h3><div class="aw-list">'+legacy.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row"><span>'+E(r.title)+'</span>'+mark(r)+'</button>').join("")+'</div>';
    }
   }else{
-   html='<div class="aw-section-head"><h2>'+E(titles[selected])+'</h2>'+A("new","＋ Add content")+'</div><div class="aw-list">'+rows().map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row">'+(selected==="photos"?img(r):"")+'<span><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||r.body.slice(0,100))+'</small></span>'+mark(r)+'</button>').join("")+'</div>'+(rows().length?"":'<p class="aw-muted">Nothing here yet. Add your first entry.</p>');
+   html='<div class="aw-section-head"><h2>'+E(titles[selected])+'</h2>'+A("new",selected==="photos"?"＋ Add photo":"＋ Add content")+(selected==="photos"?A("bulk-photos","＋ Bulk upload"):"")+'</div><div class="aw-list">'+rows().map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row">'+(selected==="photos"?img(r):"")+'<span><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||r.body.slice(0,100))+'</small></span>'+mark(r)+'</button>').join("")+'</div>'+(rows().length?"":'<p class="aw-muted">Nothing here yet. Add your first entry.</p>');
   }
   panel.innerHTML=head+(error?'<p class="aw-error" role="status">'+E(error)+'</p>':"")+'<div class="aw-content">'+html+'</div>';
   pendingNotice();
@@ -535,6 +615,7 @@ function workspace(){
    try{await req(base+"?id=eq."+encodeURIComponent(q.row.id)+"&kind=eq.message",{method:"DELETE",prefer:"return=representation"});pendingSends.delete(q.row.id);const values=rememberComposer();refreshChat(values)}catch(err){q.status="failed";q.error=err.message;updatePendingRow(q.row.id)}return;
   }
   if(pendingSends.size){const node=panel.querySelector(".aw-send-status");if(node){node.textContent="Finish saving or retry failed messages before changing chat settings.";node.classList.add("aw-send-error")}return}
+  if(a==="bulk-photos"){openBulkPhotos();return}
   if(a==="toggle-playback"||a==="preview-playback"){
    const p=getParent();if(selected!=="messages"||!p)return;const values=rememberComposer();
    if(a==="toggle-playback"){saving=true;b.disabled=true;try{const result=await req(base+"?id=eq."+encodeURIComponent(p.id)+"&kind=eq.thread",{method:"PATCH",body:{playback_mode:p.playback_mode==="automatic"?"manual":"automatic",updated_at:new Date().toISOString()},prefer:"return=representation"});if(!result?.length)throw Error("Save denied.");await loadAdmin();await loadPublic()}catch(err){error=err.message}finally{saving=false;b.disabled=false}}
@@ -615,7 +696,7 @@ function workspace(){
   try{const result=await persist(d,compose&&d.published);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}if(selected==="messages"&&parent){preview=true;if(state.screen==="app"&&state.app==="messages"){state.thread=parent;state.view="ammar-thread"}}show();if(compose){const next=panel.querySelector("#aw-compose");if(next){next.elements.direction.value=d.direction;next.elements.body.focus({preventScroll:true});const chat=panel.querySelector(".aw-chat");if(chat)chat.scrollTop=chat.scrollHeight}}syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
  });
  mq.addEventListener("change",()=>{if(!mq.matches){appearancePreview=null;applyAppearance();syncPhone()}show()});
- return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin&&mq.matches,pendingRows:()=>Array.from(pendingSends.values()).map(q=>q.row),hasPending:()=>pendingSends.size>0,selectApp(id){if(pendingSends.size)return;selected=id;parent=null;draft=null;show()},quick(app,kind){if(pendingSends.size)return;selected=app;parent=null;draft=newDraft(kind);show()},reset(){pendingSends.clear();selected=null;parent=null;draft=null;preview=false;appearancePreview=null;applyAppearance();show()}};
+ return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin&&mq.matches,pendingRows:()=>Array.from(pendingSends.values()).map(q=>q.row),hasPending:()=>pendingSends.size>0||bulkBusy,selectApp(id){if(pendingSends.size)return;selected=id;parent=null;draft=null;show()},quick(app,kind){if(pendingSends.size)return;selected=app;parent=null;draft=newDraft(kind);show()},reset(){pendingSends.clear();selected=null;parent=null;draft=null;preview=false;appearancePreview=null;applyAppearance();show()}};
 }
   const work=workspace();
   document.addEventListener("click",e=>{if(e.target.closest('[data-action="dark-mode"]')){e.preventDefault();e.stopImmediatePropagation();localTheme=darkMode?"light":"dark";appearancePreview=null;applyAppearance();render();}},true);
