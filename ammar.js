@@ -87,12 +87,27 @@
     return '<div class="aw-section-head"><h2>Lock Screen PIN</h2></div><form id="aw-pin" class="ammar-form aw-form"><p class="aw-muted">Choose a new four-digit passcode for the simulated phone. Your admin login stays unchanged.</p><label>New PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required placeholder="••••"></label><label>Confirm PIN<input name="confirm_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required placeholder="••••"></label><label class="ammar-check"><input type="checkbox" data-aw-show-pin> Show PIN</label><small class="aw-muted">This PIN is a public simulation setting, not a security password. Do not reuse a real device or account PIN.</small><button type="submit" class="aw-primary">Save PIN</button><button type="button" class="aw-button" data-aw="test-pin">Test Lock Screen</button><p class="aw-muted" role="status" id="aw-pin-status"></p></form>';
   }
   const APPEARANCE_ID="5b50df62-66d1-4a6d-94f4-07e94dc8ae21";
-  let appearance={theme:"dark",lock:"",home:""},appearancePreview=null,localTheme=null;
+  let appearance={theme:"dark",lock:"",home:"",lockDateMode:"auto",lockDate:""},appearancePreview=null,localTheme=null;
+  function validLockDate(value){
+    if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.slice(0,4)==="0000")return false;
+    const d=new Date(value+"T12:00:00Z");
+    return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;
+  }
+  function jakartaDate(){
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const get=t=>parts.find(p=>p.type===t)?.value;
+    return get("year")+"-"+get("month")+"-"+get("day");
+  }
+  function formatLockDate(a){
+    const fixed=a.lockDateMode==="custom"&&validLockDate(a.lockDate);
+    return new Intl.DateTimeFormat("en-US",{weekday:"long",day:"numeric",month:"long",timeZone:fixed?"UTC":"Asia/Jakarta"}).format(fixed?new Date(a.lockDate+"T12:00:00Z"):new Date());
+  }
+  function applyLockDate(){const el=$("lock-date");if(el)el.textContent=formatLockDate(appearancePreview||appearance)}
   const originalLayer=layer;
   function readAppearance(){
     const r=publicRows.find(x=>x.id===APPEARANCE_ID&&x.app==="settings");
     let v={};try{v=JSON.parse(r?.body||"{}")||{}}catch{}
-    appearance={theme:v.theme==="light"?"light":"dark",lock:safeUrl(v.lock),home:safeUrl(v.home)};
+    appearance={theme:v.theme==="light"?"light":"dark",lock:safeUrl(v.lock),home:safeUrl(v.home),lockDateMode:v.lockDateMode==="custom"&&validLockDate(v.lockDate)?"custom":"auto",lockDate:validLockDate(v.lockDate)?v.lockDate:""};
   }
   function applyAppearance(){
     const a=appearancePreview||appearance;
@@ -103,16 +118,18 @@
     const p=$("phone"),url=mediaUrl(state.screen==="lock"?a.lock:a.home);
     if(url)p.style.setProperty("--wall","url("+JSON.stringify(url)+")");else p.style.removeProperty("--wall");
     p.classList.toggle("dark-ui",state.screen==="app"&&darkMode);
-    p.classList.toggle("ammar-light-ui",state.screen==="app"&&!darkMode);
+    p.classList.toggle("ammar-light-ui",state.screen==="app"&&!darkMode);applyLockDate();
   }
   layer=function(which){if(which!=="app")stopPlayback();originalLayer(which);applyAppearance()};
   function appearanceForm(a){
-    return '<div class="aw-section-head"><h2>Wallpaper & Appearance</h2></div><p class="aw-muted">Customize the phone for everyone. Preview changes before saving.</p><form id="aw-appearance" class="ammar-form aw-form"><div class="aw-theme-options">'+["light","dark"].map(t=>'<label class="aw-theme-choice"><input type="radio" name="theme" value="'+t+'" '+(a.theme===t?"checked":"")+'><span class="aw-theme-sample '+t+'"><i></i><i></i><i></i></span><strong>'+ (t==="light"?"Light":"Dark")+'</strong></label>').join("")+'</div><label>Lock Screen wallpaper URL<input name="lock" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.lock)+'"></label><button type="button" class="aw-button" data-aw="preview-lock">Preview Lock Screen</button><label>Home Screen wallpaper URL<input name="home" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.home)+'"></label><button type="button" class="aw-button" data-aw="preview-home">Preview Home Screen</button><button type="button" class="aw-button" data-aw="copy-wallpaper">Use lock wallpaper for Home Screen</button><button type="button" class="aw-button" data-aw="reset-appearance">Restore original wallpaper & dark theme</button><p class="aw-muted">Empty URLs restore the original wallpaper. Saved settings are public.</p><button class="aw-primary" type="submit">Save appearance</button></form>';
+    return '<div class="aw-section-head"><h2>Wallpaper & Appearance</h2></div><p class="aw-muted">Customize the phone for everyone. Preview changes before saving.</p><form id="aw-appearance" class="ammar-form aw-form"><div class="aw-theme-options">'+["light","dark"].map(t=>'<label class="aw-theme-choice"><input type="radio" name="theme" value="'+t+'" '+(a.theme===t?"checked":"")+'><span class="aw-theme-sample '+t+'"><i></i><i></i><i></i></span><strong>'+ (t==="light"?"Light":"Dark")+'</strong></label>').join("")+'</div><label>Lock Screen wallpaper URL<input name="lock" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.lock)+'"></label><div class="aw-lock-date-settings"><h3>Lock Screen Date</h3><label>Date mode<select name="lockDateMode"><option value="auto" '+(a.lockDateMode!=="custom"?"selected":"")+'>Automatic · current date</option><option value="custom" '+(a.lockDateMode==="custom"?"selected":"")+'>Custom · fixed story date</option></select></label><label>Custom date<input type="date" name="lockDate" min="0001-01-01" max="9999-12-31" value="'+E(a.lockDate||jakartaDate())+'" '+(a.lockDateMode==="custom"?"":"disabled")+'></label><p class="aw-muted">Changes the date shown on the Lock Screen only. The clock stays live.</p></div><button type="button" class="aw-button" data-aw="preview-lock">Preview Lock Screen</button><label>Home Screen wallpaper URL<input name="home" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.home)+'"></label><button type="button" class="aw-button" data-aw="preview-home">Preview Home Screen</button><button type="button" class="aw-button" data-aw="copy-wallpaper">Use lock wallpaper for Home Screen</button><button type="button" class="aw-button" data-aw="reset-appearance">Restore original wallpaper & dark theme</button><p class="aw-muted">Empty URLs restore the original wallpaper. Saved settings are public.</p><button class="aw-primary" type="submit">Save appearance</button></form>';
   }
   function readAppearanceForm(form){
     const d=new FormData(form), lock=String(d.get("lock")||"").trim(),home=String(d.get("home")||"").trim();
     if((lock&&!safeUrl(lock))||(home&&!safeUrl(home)))throw Error("Use valid HTTPS image URLs.");
-    return {theme:d.get("theme")==="light"?"light":"dark",lock,home};
+    const lockDateMode=d.get("lockDateMode")==="custom"?"custom":"auto",lockDate=String(form.elements.lockDate?.value||"");
+    if(lockDateMode==="custom"&&!validLockDate(lockDate))throw Error("Choose a valid Lock Screen date.");
+    return {theme:d.get("theme")==="light"?"light":"dark",lock,home,lockDateMode,lockDate:validLockDate(lockDate)?lockDate:""};
   }
 function installMedia(ANON){
  const prefix=API+"/storage/v1/object/authenticated/ammar-phone-media/";
@@ -787,7 +804,7 @@ function workspace(){
   }
   show();syncPhone();
  });
- panel.addEventListener("change",e=>{if(e.target.matches("[data-aw-show-pin]")){for(const field of e.target.closest("form").querySelectorAll('[name="pin"],[name="confirm_pin"]'))field.type=e.target.checked?"text":"password";return;}if(e.target.matches("[data-aw-preview]")){preview=e.target.checked;syncPhone()}else if(e.target.closest("#aw-appearance")){try{appearancePreview=readAppearanceForm(e.target.closest("form"));applyAppearance();syncPhone()}catch{}}});
+ panel.addEventListener("change",e=>{if(e.target.matches("[data-aw-show-pin]")){for(const field of e.target.closest("form").querySelectorAll('[name="pin"],[name="confirm_pin"]'))field.type=e.target.checked?"text":"password";return;}if(e.target.matches("[data-aw-preview]")){preview=e.target.checked;syncPhone()}else if(e.target.closest("#aw-appearance")){const form=e.target.closest("form");if(e.target.name==="lockDateMode"){form.elements.lockDate.disabled=form.elements.lockDateMode.value!=="custom";if(!form.elements.lockDate.value)form.elements.lockDate.value=jakartaDate()}try{appearancePreview=readAppearanceForm(form);applyAppearance();syncPhone()}catch{}}});
  panel.addEventListener("submit",async e=>{
   if(e.target.id==="aw-pin"){
    e.preventDefault();if(saving||!admin||!session)return;
@@ -901,7 +918,7 @@ function workspace(){
   });
   // Keep the original device shell and icons, but isolate old AU content and local browser state.
   notes=[];threads=[];letters=[];photoItems.splice(0);nakulaPlaylist.splice(0);
-  const refreshClock=()=>{nakulaStoryMinutes=Math.floor((Date.now()-nakulaStoryEpoch)/60000);now()};
+  const refreshClock=()=>{nakulaStoryMinutes=Math.floor((Date.now()-nakulaStoryEpoch)/60000);now();applyLockDate()};
   refreshClock();setInterval(refreshClock,15000);
   (async()=>{await loadPublic();const restored=await restoreOwner();if(!restored&&new URLSearchParams(location.search).get("admin")==="1"){unlock();openApp("settings");state.view="ammar-login";render()}})();
   setInterval(()=>{if(admin&&session&&document.visibilityState==="visible")ensureFreshSession().catch(()=>{})},30000);
