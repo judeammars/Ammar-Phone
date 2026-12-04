@@ -8,13 +8,69 @@
   const status=()=>notice?'<p role="status" class="ammar-status">'+E(notice)+'</p>':"";
   const button=(action,label,extra="")=>'<button type="button" class="ammar-btn" data-ammar="'+E(action)+'" '+extra+'>'+E(label)+'</button>';
   const row=(title,sub,attr="")=>'<button type="button" class="ios-row" '+attr+'><span class="row-main"><strong>'+E(title)+'</strong><span class="row-sub">'+E(sub)+'</span></span><span class="end">›</span></button>';
-  async function req(path,{method="GET",body,token=session?.access_token,prefer}={}){
+
+  // Tab-scoped persistence survives reload without storing the owner's password.
+  const SESSION_KEY="ammar-phone-owner-session-v1";
+  let refreshTask=null;
+  function normalizeSession(value){
+    if(typeof value?.access_token!=="string"||typeof value?.refresh_token!=="string"||!value.access_token||!value.refresh_token)throw Error("Invalid session.");
+    let expires=Number(value.expires_at);
+    if(!Number.isFinite(expires)||expires<=0){
+      try{const p=value.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");expires=Number(JSON.parse(atob(p)).exp)}catch{}
+    }
+    if(!Number.isFinite(expires)||expires<=0)expires=Math.floor(Date.now()/1000)+Math.max(1,Number(value.expires_in)||3600);
+    return {access_token:value.access_token,refresh_token:value.refresh_token,expires_at:expires};
+  }
+  function rememberSession(){try{if(session)sessionStorage.setItem(SESSION_KEY,JSON.stringify(session));else sessionStorage.removeItem(SESSION_KEY)}catch{}}
+  function forgetSession(){try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
+  function readRemembered(){try{const v=sessionStorage.getItem(SESSION_KEY);return v?normalizeSession(JSON.parse(v)):null}catch{forgetSession();return null}}
+  function clearOwnerSession(message){
+    session=null;admin=false;allRows=[];editing=null;forgetSession();media.clearOwner();work.reset();
+    if(state.view==="ammar-admin"||state.view==="ammar-edit")state.view="ammar-login";
+    notice=message||"Please sign in again.";render();
+  }
+  async function ensureFreshSession(force=false){
+    if(refreshTask)return refreshTask;
+    if(!session)throw Error("Sign in first.");
+    if(!force&&session.expires_at*1000>Date.now()+60000)return session;
+    const previous=session;
+    refreshTask=(async()=>{
+      try{
+        const fresh=await req("/auth/v1/token?grant_type=refresh_token",{method:"POST",token:null,body:{refresh_token:previous.refresh_token}});
+        if(session!==previous)throw Error("Session changed.");
+        session=normalizeSession(fresh);rememberSession();return session;
+      }catch(err){
+        if(session===previous&&[400,401,403].includes(err.status))clearOwnerSession("Session expired. Please sign in again.");
+        throw err;
+      }finally{refreshTask=null}
+    })();
+    return refreshTask;
+  }
+  async function verifyOwner(){
+    await req("/auth/v1/user");
+    const allowed=await req("/rest/v1/ammar_phone_admins?select=user_id");
+    if(!Array.isArray(allowed)||!allowed.length){const err=Error("This account does not have Ammar Phone access.");err.status=403;throw err}
+  }
+  async function restoreOwner(){
+    const saved=readRemembered();if(!saved)return false;
+    busy=true;session=saved;
+    try{
+      await ensureFreshSession();await verifyOwner();admin=true;rememberSession();await loadAdmin();
+      notice="Session restored.";if(work.active())goHome();work.show();render();return true;
+    }catch(err){
+      const invalid=[400,401,403].includes(err.status);
+      if(invalid)forgetSession();
+      session=null;admin=false;allRows=[];media.clearOwner();work.reset();notice=invalid?"Session expired. Please sign in again.":"Could not restore session. Refresh to retry.";return false;
+    }finally{busy=false}
+  }
+  async function req(path,{method="GET",body,token,prefer}={}){
+    if(token===undefined){token=session?(await ensureFreshSession()).access_token:null;}
     const headers={apikey:KEY,"Content-Type":"application/json"};
     if(token)headers.Authorization="Bearer "+token;
     if(prefer)headers.Prefer=prefer;
     const res=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
     const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=null}
-    if(!res.ok)throw Error(data?.message||data?.msg||data?.error_description||data?.error||("Request failed ("+res.status+")"));
+    if(!res.ok){const error=Error(data?.message||data?.msg||data?.error_description||data?.error||("Request failed ("+res.status+")"));error.status=res.status;throw error;}
     return data;
   }
   const base="/rest/v1/ammar_phone_entries";
@@ -68,7 +124,7 @@ function installMedia(ANON){
   const map=owner?ownerMedia:publicMedia,urls=new Set();
   for(const r of rows){if(privatePath(r.url))urls.add(r.url);if(r.id===APPEARANCE_ID){try{const a=JSON.parse(r.body);for(const u of [a.lock,a.home])if(privatePath(u))urls.add(u)}catch{}}}
   if(!owner){for(const [v,u] of map)if(!urls.has(v)){URL.revokeObjectURL(u);map.delete(v)}}
-  const token=owner?session?.access_token:ANON;
+  const token=owner?(session?(await ensureFreshSession()).access_token:null):ANON;
   if(!token)return;
   await Promise.all([...urls].filter(v=>!map.has(v)).map(async v=>{try{
    const res=await fetch(v,{headers:{apikey:KEY,Authorization:"Bearer "+token},cache:"no-store"});
@@ -80,7 +136,7 @@ function installMedia(ANON){
  }
  async function upload(blob){
   if(!admin||!session)throw Error("Sign in first.");
-  const token=session.access_token,path="images/"+crypto.randomUUID()+".jpg";
+  const token=(await ensureFreshSession()).access_token,path="images/"+crypto.randomUUID()+".jpg";
   const response=await fetch(API+"/storage/v1/object/ammar-phone-media/"+path,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+token,"Content-Type":"image/jpeg","x-upsert":"false"},body:blob});
   if(!response.ok){let msg="Upload failed ("+response.status+")";try{const j=await response.json();msg=j.message||j.error||msg}catch{}throw Error(msg)}
   if(!admin||session?.access_token!==token)throw Error("Session changed. Sign in again.");
@@ -349,8 +405,8 @@ function workspace(){
     return origBack();
   };
   async function signOut(){
-    const old=session;session=null;admin=false;allRows=[];editing=null;media.clearOwner();
-    if(old)try{await req("/auth/v1/logout",{method:"POST",token:old.access_token})}catch{}
+    if(refreshTask)try{await refreshTask}catch{};let old=session;if(old)try{old=await ensureFreshSession()}catch{};session=null;admin=false;allRows=[];editing=null;forgetSession();media.clearOwner();
+    if(old)try{await req("/auth/v1/logout?scope=local",{method:"POST",token:old.access_token})}catch{}
     state.view=null;notice="Signed out.";work.reset();render();
   }
   document.addEventListener("click",async e=>{
@@ -379,10 +435,10 @@ function workspace(){
     e.preventDefault();if(busy)return;const data=new FormData(e.target),form=e.target;busy=true;notice="";const submit=form.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
     try{
       if(form.id==="ammar-login"){
-        session=await req("/functions/v1/ammar-phone-login",{method:"POST",token:null,body:{username:String(data.get("username")).trim(),password:String(data.get("password"))}});
+        session=normalizeSession(await req("/functions/v1/ammar-phone-login",{method:"POST",token:null,body:{username:String(data.get("username")).trim(),password:String(data.get("password"))}}));
         const allowed=await req("/rest/v1/ammar_phone_admins?select=user_id");
         if(!allowed?.length){await signOut();state.view="ammar-login";throw Error("This account does not have Ammar Phone access.")}
-        admin=true;await loadAdmin();state.view=work.active()?null:"ammar-admin";notice="Signed in.";if(work.active())goHome();work.show();
+        admin=true;rememberSession();await loadAdmin();state.view=work.active()?null:"ammar-admin";notice="Signed in.";if(work.active())goHome();work.show();
       }else{
         if(!admin||!session)throw Error("Sign in first.");
         const payload={app:String(data.get("app")),title:String(data.get("title")).trim(),subtitle:String(data.get("subtitle")),body:String(data.get("body")),url:String(data.get("url")).trim(),direction:String(data.get("direction")),position:Number(data.get("position")),published:data.has("published"),updated_at:new Date().toISOString()};
@@ -393,7 +449,7 @@ function workspace(){
         if(!result?.length)throw Error("Save denied.");
         adminApp=payload.app;editing=null;await loadAdmin();await loadPublic();state.view="ammar-admin";notice="Saved to Supabase.";
       }
-    }catch(err){notice=err.message;if(form.id==="ammar-login"){session=null;admin=false;work.reset();state.view="ammar-login"}const old=form.querySelector(".ammar-status");if(old)old.remove();const p=document.createElement("p");p.className="ammar-status";p.setAttribute("role","status");p.textContent=notice;form.append(p);if(form.isConnected)return;}
+    }catch(err){notice=err.message;if(form.id==="ammar-login"){session=null;admin=false;forgetSession();allRows=[];media.clearOwner();work.reset();state.view="ammar-login"}const old=form.querySelector(".ammar-status");if(old)old.remove();const p=document.createElement("p");p.className="ammar-status";p.setAttribute("role","status");p.textContent=notice;form.append(p);if(form.isConnected)return;}
     finally{busy=false;if(submit)submit.disabled=false}
     render();
   });
@@ -401,6 +457,7 @@ function workspace(){
   notes=[];threads=[];letters=[];photoItems.splice(0);nakulaPlaylist.splice(0);
   const refreshClock=()=>{nakulaStoryMinutes=Math.floor((Date.now()-nakulaStoryEpoch)/60000);now()};
   refreshClock();setInterval(refreshClock,15000);
-  loadPublic();
-  if(new URLSearchParams(location.search).get("admin")==="1"){unlock();openApp("settings");state.view="ammar-login";render()}
+  (async()=>{await loadPublic();const restored=await restoreOwner();if(!restored&&new URLSearchParams(location.search).get("admin")==="1"){unlock();openApp("settings");state.view="ammar-login";render()}})();
+  setInterval(()=>{if(admin&&session&&document.visibilityState==="visible")ensureFreshSession().catch(()=>{})},30000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&admin&&session)ensureFreshSession().catch(()=>{})});
 })("https://bsmapmixfpiwvoptpbxt.supabase.co","sb_publishable_a51cyBh8tj1kBOiVkgAyKQ_b6ItnHrx");
