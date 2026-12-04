@@ -456,7 +456,25 @@ function workspace(){
   const {id,created_at,updated_at,...data}=d;
   const res=await req(base+(id?"?id=eq."+encodeURIComponent(id):""),{method:id?"PATCH":"POST",body:{...data,updated_at:new Date().toISOString()},prefer:"return=representation"});
   if(!res?.length)throw Error("Save denied.");
-  await loadAdmin();await loadPublic();return res[0];
+  // PostgREST returns the saved row. Chat saves need not reload the entire archive.
+  const saved=res[0];
+  if(saved.app==="messages"&&saved.kind==="message"){
+   const merge=(rows,row,visible=true)=>{
+    const next=rows.filter(r=>r.id!==row.id);
+    if(visible)next.push(row);
+    return next.sort((a,b)=>Number(a.position)-Number(b.position)||String(a.created_at||"").localeCompare(String(b.created_at||""))||String(a.id).localeCompare(String(b.id)));
+   };
+   allRows=merge(allRows,saved);
+   publicRows=merge(publicRows,saved,!!saved.published);
+   // Cropped uploads are already cached for the owner. Only hydrate missing
+   // media when an image is involved; no blocking full-archive reload for text.
+   if(saved.url){
+    await media.hydrate([saved],true);
+    if(saved.published)await media.hydrate(publicRows);
+   }
+   return saved;
+  }
+  await loadAdmin();await loadPublic();return saved;
  }
  panel.addEventListener("click",async e=>{
   const b=e.target.closest("[data-aw]");if(!b||!admin||saving)return;
@@ -536,7 +554,7 @@ function workspace(){
   if(d.kind==="thread"&&fd.has("playback_mode"))d.playback_mode=fd.get("playback_mode")==="automatic"?"automatic":"manual";
   d.published=compose?autoPublish():(d.kind==="message"||d.kind==="thread")?!!d.published:fd.has("published");saving=true;error="";
   const sb=form.querySelector('[type="submit"]');if(sb)sb.disabled=true;
-  try{const result=await persist(d,compose&&d.published);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}if(selected==="messages"&&parent){preview=true;if(state.screen==="app"&&state.app==="messages"){state.thread=parent;state.view="ammar-thread"}}show();syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
+  try{const result=await persist(d,compose&&d.published);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}if(selected==="messages"&&parent){preview=true;if(state.screen==="app"&&state.app==="messages"){state.thread=parent;state.view="ammar-thread"}}show();if(compose){const next=panel.querySelector("#aw-compose");if(next){next.elements.direction.value=d.direction;next.elements.body.focus({preventScroll:true});const chat=panel.querySelector(".aw-chat");if(chat)chat.scrollTop=chat.scrollHeight}}syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
  });
  mq.addEventListener("change",()=>{if(!mq.matches){appearancePreview=null;applyAppearance();syncPhone()}show()});
  return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin&&mq.matches,selectApp(id){selected=id;parent=null;draft=null;show()},quick(app,kind){selected=app;parent=null;draft=newDraft(kind);show()},reset(){selected=null;parent=null;draft=null;preview=false;appearancePreview=null;applyAppearance();show()}};
