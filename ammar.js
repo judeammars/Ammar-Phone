@@ -225,14 +225,68 @@ function installMedia(ANON){
   function galleryPhotos(items){return items.filter(r=>!r.kind||r.kind==="entry")}
   function galleryAlbums(items){return items.filter(r=>r.kind==="album")}
   function photosInAlbum(items,id){return galleryPhotos(items).filter(r=>Array.isArray(r.album_ids)&&r.album_ids.includes(id))}
+  let gallerySlide=0;
+  function gallerySequence(items,albumId){return albumId?photosInAlbum(items,albumId):galleryPhotos(items)}
+  function galleryNeighbor(list,id,step){const index=list.findIndex(r=>r.id===id);return index<0?null:list[index+step]||null}
+  function navigatePhoto(step){
+    if(state.screen!=="app"||state.app!=="photos"||state.view!=="ammar-detail")return false;
+    const list=gallerySequence(displayRows("photos"),state.ammarAlbum),next=galleryNeighbor(list,state.note,step);
+    if(!next)return false;
+    state.note=next.id;gallerySlide=step;render();return true;
+  }
+  function attachPhotoSwipe(){
+    const stage=document.querySelector("#phone .ammar-photo-swipe");if(!stage)return;
+    let gesture=null;
+    const track=stage.querySelector(".ammar-photo-track");
+    if(gallerySlide){
+      const direction=gallerySlide;gallerySlide=0;
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&track?.animate)track.animate([{transform:"translateX("+direction*32+"px)",opacity:.65},{transform:"translateX(0)",opacity:1}],{duration:220,easing:"cubic-bezier(.2,.7,.25,1)"});
+    }
+    const reset=()=>{if(track){track.style.transition="transform 160ms ease";track.style.transform="translateX(0)"}gesture=null};
+    stage.addEventListener("pointerdown",e=>{
+      if(!e.isPrimary||e.button!==0||e.target.closest("button"))return;
+      gesture={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),dx:0,horizontal:false};
+      if(track)track.style.transition="none";
+      try{stage.setPointerCapture(e.pointerId)}catch{}
+    });
+    stage.addEventListener("pointermove",e=>{
+      if(!gesture||e.pointerId!==gesture.id)return;
+      const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+      if(!gesture.horizontal&&Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){reset();return}
+      if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))gesture.horizontal=true;
+      if(!gesture.horizontal)return;
+      gesture.dx=dx;
+      const list=gallerySequence(displayRows("photos"),state.ammarAlbum),step=dx<0?1:-1;
+      const offset=galleryNeighbor(list,state.note,step)?dx:dx*.2;
+      if(track)track.style.transform="translateX("+offset+"px)";
+    });
+    stage.addEventListener("pointerup",e=>{
+      if(!gesture||e.pointerId!==gesture.id)return;
+      const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y,elapsed=Math.max(1,performance.now()-gesture.t);
+      const threshold=Math.min(80,stage.clientWidth*.2),fast=Math.abs(dx)>26&&Math.abs(dx)/elapsed>.5;
+      if(Math.abs(dx)>Math.abs(dy)*1.2&&(Math.abs(dx)>=threshold||fast)){
+        gesture=null;if(navigatePhoto(dx<0?1:-1))return;
+      }
+      reset();
+    });
+    stage.addEventListener("pointercancel",reset);
+    stage.addEventListener("lostpointercapture",()=>{if(gesture)reset()});
+    // Preload adjacent images for faster navigation; respect draft visibility.
+    for(const step of [-1,1]){const r=galleryNeighbor(gallerySequence(displayRows("photos"),state.ammarAlbum),state.note,step),url=mediaUrl(r?.url);if(url){const image=new Image();image.src=url}}
+  }
+  document.addEventListener("keydown",e=>{
+    if(state.screen!=="app"||state.app!=="photos"||state.view!=="ammar-detail"||document.querySelector("dialog[open]")||e.target.closest?.("input,textarea,select,[contenteditable],#ammar-workspace")||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();navigatePhoto(e.key==="ArrowLeft"?-1:1)}
+  });
   function photoMarkup(items){
     const photos=galleryPhotos(items),albums=galleryAlbums(items);
     const grid=list=>'<div class="ammar-photo-grid">'+list.map(r=>'<button type="button" data-ammar="gallery-detail" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" loading="lazy" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':E(r.title))+'</button>').join("")+'</div>'+(list.length?"":'<p class="fine-title ammar-empty">No photos yet.</p>');
     const tabs='<nav class="ammar-gallery-tabs" aria-label="Photos navigation"><button type="button" data-ammar="gallery-library" class="'+(state.view!=="ammar-albums"&&state.view!=="ammar-album"?"active":"")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1.5"/></svg>Library</button><button type="button" data-ammar="gallery-albums" class="'+(state.view==="ammar-albums"||state.view==="ammar-album"?"active":"")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="16" height="14" rx="3"/><path d="M3 17V6a3 3 0 013-3h11"/></svg>Albums</button></nav>';
     if(state.view==="ammar-detail"){
-      const r=photos.find(x=>x.id===state.note);if(!r){state.view=state.ammarAlbum?"ammar-album":null;return photoMarkup(items)}
+      const list=gallerySequence(items,state.ammarAlbum),index=list.findIndex(x=>x.id===state.note),r=list[index];if(!r){state.view=state.ammarAlbum?"ammar-album":null;return photoMarkup(items)}
       const url=mediaUrl(r.url);
-      return [pageHeader(state.ammarAlbum?"Album":"Photos",r.title), (url?'<img class="ammar-photo-full" src="'+E(url)+'" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':"")+'<h2>'+E(r.title)+'</h2><p class="fine-title">'+E(r.subtitle)+'</p><div class="note-text">'+E(r.body)+'</div>'];
+      const arrow=(step,label,disabled)=>'<button type="button" class="ammar-photo-arrow '+(step<0?"prev":"next")+'" data-ammar="gallery-step" data-step="'+step+'" aria-label="'+label+'" '+(disabled?"disabled":"")+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+(step<0?"M15 5l-7 7 7 7":"M9 5l7 7-7 7")+'"/></svg></button>';
+      return [pageHeader(state.ammarAlbum?"Album":"Photos",r.title),'<div class="ammar-photo-viewer"><div class="ammar-photo-swipe" aria-label="Swipe to browse photos"><div class="ammar-photo-track">'+(url?'<img class="ammar-photo-full" draggable="false" src="'+E(url)+'" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':'<div class="ammar-photo-placeholder">'+E(r.title)+'</div>')+'</div>'+(list.length>1?arrow(-1,"Previous photo",index===0)+arrow(1,"Next photo",index===list.length-1):"")+'</div><div class="ammar-photo-meta"><p class="ammar-photo-counter" aria-live="polite">'+(index+1)+' / '+list.length+'</p><h2>'+E(r.title)+'</h2><p class="fine-title">'+E(r.subtitle)+'</p><div class="note-text">'+E(r.body)+'</div></div></div>'];
     }
     if(state.view==="ammar-album"){
       const album=albums.find(r=>r.id===state.ammarAlbum);
@@ -775,7 +829,7 @@ function workspace(){
     if(state.app==="calculator"){origRender();return}
     const rows=displayRows(state.app);
     const result=state.app==="settings"?settings():state.app==="messages"?messages(rows):state.app==="photos"?photoMarkup(rows):state.app==="instagram"?instagram(rows):entryList(state.app,rows);
-    frame(...result);if(pendingPlayback)schedulePlayback(pendingPlayback);
+    frame(...result);if(state.app==="photos"&&state.view==="ammar-detail")attachPhotoSwipe();if(pendingPlayback)schedulePlayback(pendingPlayback);
   };
   back=function(){
     stopPlayback();
@@ -806,7 +860,8 @@ function workspace(){
     else if(a==="gallery-library"){state.ammarAlbum=null;state.view=null;state.note=null}
     else if(a==="gallery-albums"){state.ammarAlbum=null;state.view="ammar-albums";state.note=null}
     else if(a==="gallery-open-album"){state.ammarAlbum=el.dataset.id;state.view="ammar-album";state.note=null}
-    else if(a==="gallery-detail"){if(state.view!=="ammar-album")state.ammarAlbum=null;state.note=el.dataset.id;state.view="ammar-detail"}
+    else if(a==="gallery-step"){navigatePhoto(Number(el.dataset.step)===-1?-1:1);return}
+    else if(a==="gallery-detail"){gallerySlide=0;if(state.view!=="ammar-album")state.ammarAlbum=null;state.note=el.dataset.id;state.view="ammar-detail"}
     else if(a==="detail"){state.note=el.dataset.id;state.view="ammar-detail"}
     else if(a==="thread"){state.thread=el.dataset.name;state.view="ammar-thread"}
     else if(a==="login"){state.view="ammar-login"}
