@@ -24,7 +24,7 @@
     if(state.screen==="app"&&state.view!=="ammar-admin"&&state.view!=="ammar-edit"&&state.view!=="ammar-login")render();
   }
   async function loadAdmin(){allRows=await req(base+"?select=*&order=position.asc,created_at.asc");}
-  const displayRows=app=>publicRows.filter(x=>x.app===app);
+  const displayRows=app=>(work.preview()?allRows:publicRows).filter(x=>x.app===app);
   function empty(){return '<p class="fine-title ammar-empty">'+E(!loaded?"Loading…":loadError?"Could not load content. Please refresh.":"Nothing here yet.")+'</p>'}
   function frame(header,html,convo=false){
     $("app-header").innerHTML=header;$("app-content").innerHTML=html;
@@ -78,12 +78,116 @@
       return [pageHeader("Editor",editing?.id?"Edit content":"New content"),'<form id="ammar-entry" class="ammar-form"><label>Application<select name="app" id="ammar-app-select">'+Object.entries(titles).filter(([a])=>a!=="settings").map(([a,t])=>'<option value="'+a+'" '+(r.app===a?"selected":"")+'>'+E(t)+'</option>').join("")+'</select></label><label>Title / contact name<input name="title" maxlength="250" value="'+E(r.title)+'" required></label><label>Subtitle / date / artist<input name="subtitle" maxlength="500" value="'+E(r.subtitle)+'"></label><label>Content / message / caption<textarea name="body" rows="7" maxlength="50000">'+E(r.body)+'</textarea></label><label>HTTPS photo or external link<input name="url" type="url" maxlength="4000" value="'+E(r.url)+'" placeholder="https://…"></label><label>Message sender<select name="direction"><option value="me" '+(r.direction==="me"?"selected":"")+'>Me (blue)</option><option value="them" '+(r.direction==="them"?"selected":"")+'>Partner (gray)</option></select></label><label>Display order<input name="position" type="number" value="'+E(r.position)+'" required></label><label class="ammar-check"><input name="published" type="checkbox" '+(r.published?"checked":"")+'> Publish for visitors</label><p class="fine-title">Published content is public to anyone with access to this site or its API. Drafts are owner-only.</p><button type="submit" class="ios-btn" '+(busy?"disabled":"")+'>Save changes</button></form>'+(editing?.id?button("delete","Delete entry"):"")+status()];
     }
     if(state.view==="ammar-admin"&&admin){
-      const items=allRows.filter(r=>r.app===adminApp);
+      const items=allRows.filter(r=>r.app===adminApp&&(!r.kind||r.kind==="entry"));
       return [pageHeader("Settings","Content Editor"),'<div class="large-title">Content Editor</div><p class="fine-title">Manage your phone. Changes save to Supabase.</p><label class="ammar-filter">Application<select id="ammar-filter">'+Object.entries(titles).filter(([a])=>a!=="settings").map(([a,t])=>'<option value="'+a+'" '+(adminApp===a?"selected":"")+'>'+E(t)+'</option>').join("")+'</select></label>'+button("new","＋ Add content")+status()+'<div class="ios-list">'+items.map(r=>row(r.title,(r.published?"Published":"Draft")+' · '+(r.subtitle||r.body.slice(0,75)),'data-ammar="edit" data-id="'+E(r.id)+'"')).join("")+'</div>'+(items.length?"":'<p class="fine-title">No entries yet.</p>')+button("logout","Sign out")];
     }
     return [pageHeader("Home","Settings"),'<div class="large-title">Settings</div><div class="profile-banner"><span class="profile-silhouette">'+svg("about")+'</span><div><h2>Ammar’s Phone</h2><p>Personal archive</p></div></div><div class="list-group"><div class="ios-row"><span class="row-main"><strong>Appearance</strong><span class="row-sub">Dark mode</span></span><button class="switch '+(darkMode?"on":"")+'" data-action="dark-mode" role="switch" aria-checked="'+darkMode+'"></button></div>'+row("Lock Screen","Return to lock screen",'data-action="lock"')+row(admin?"Content Editor":"Admin Login",admin?"Manage published content and drafts":"Owner access only",'data-ammar="'+(admin?"admin":"login")+'"')+'</div>'+status()];
   }
+function workspace(){
+ const mq=matchMedia("(min-width: 900px)");
+ const panel=document.createElement("aside");panel.id="ammar-workspace";panel.hidden=true;panel.setAttribute("aria-label","Desktop content editor");document.querySelector(".site").append(panel);
+ let selected=null,parent=null,draft=null,preview=false,filter="",saving=false,error="";
+ const groups=[["Social",["instagram"]],["Messaging",["messages","mail","phone","about"]],["Library",["photos","notes","music"]],["Utilities",["calendar","clock","safari"]]];
+ const A=(a,t,extra="")=>'<button type="button" class="aw-button" data-aw="'+a+'" '+extra+'>'+E(t)+'</button>';
+ const img=(r,cls="aw-avatar")=>safeUrl(r?.url)?'<img class="'+cls+'" src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="'+cls+' aw-initial">'+E((r?.title||"?").slice(0,2).toUpperCase())+'</span>';
+ const rows=()=>allRows.filter(r=>r.app===selected);
+ const roots=()=>rows().filter(r=>r.kind===(selected==="messages"?"thread":"account"));
+ const children=()=>rows().filter(r=>r.parent_id===parent);
+ const mark=r=>'<span class="aw-state">'+(r.published?"Published":"Draft")+'</span>';
+ const attrs=r=>'data-id="'+E(r.id)+'"';
+ const field=(name,label,value="",type="text",required=false)=>'<label>'+E(label)+'<input name="'+name+'" type="'+type+'" value="'+E(value)+'" '+(required?"required":"")+'></label>';
+ const textfield=(name,label,value="")=>'<label>'+E(label)+'<textarea name="'+name+'" rows="4">'+E(value)+'</textarea></label>';
+ const isSpecial=()=>["messages","instagram"].includes(selected);
+ const getParent=()=>allRows.find(r=>r.id===parent);
+ const newDraft=(kind="entry")=>({app:selected,kind,parent_id:["message","post"].includes(kind)?parent:null,title:["message","post"].includes(kind)?getParent()?.title||"":"",subtitle:"",body:"",url:"",direction:"me",position:Math.max(-1,...(parent?children():rows()).map(r=>r.position))+1,published:false});
+ function syncPhone(){if(state.screen==="app")render()}
+ function show(){
+  const visible=admin&&mq.matches;
+  panel.hidden=!visible;document.body.classList.toggle("ammar-desktop-editor",visible);
+  if(!visible)return;
+  const head='<header class="aw-header"><div><span class="aw-eyebrow">OWNER WORKSPACE</span><h1>Make it yours.</h1></div>'+A("logout","Sign out")+'</header><div class="aw-toolbar">'+A("home","Apps")+(selected?'<span> / '+E(titles[selected])+'</span>':"")+'<label class="aw-preview"><input type="checkbox" data-aw-preview '+(preview?"checked":"")+'> Preview drafts</label></div>';
+  let html="";
+  if(!selected){
+   html='<p class="aw-muted">Select an app to edit its contents. Your phone on the left is a live preview.</p>'+groups.map(([name,apps])=>'<section class="aw-category"><h2>'+E(name)+'</h2><div class="aw-grid">'+apps.map(id=>'<button type="button" class="aw-tile" data-aw="app" data-app-id="'+id+'">'+appIcon({id,label:titles[id]}).replace(/^<button[^>]*>/,"").replace(/<\/button>$/,"")+'<small>'+allRows.filter(r=>r.app===id&&!r.parent_id).length+' entries</small></button>').join("")+'</div></section>').join("");
+  }else if(draft){
+   const d=draft,kind=d.kind||"entry",msg=kind==="message",post=kind==="post";
+   html='<div class="aw-section-head"><h2>'+E(d.id?"Edit "+kind:"New "+kind)+'</h2>'+A("cancel","Cancel")+'</div><form id="aw-entry" class="ammar-form aw-form">'+(msg||post?'<p class="aw-muted">'+E(getParent()?.title||d.title)+'</p>':field("title",kind==="thread"?"Contact name":kind==="account"?"Instagram username":selected==="music"?"Song title":"Title",d.title,"text",true))+
+   (msg?'<label>Sender<select name="direction"><option value="me" '+(d.direction==="me"?"selected":"")+'>Ammar · blue bubble</option><option value="them" '+(d.direction==="them"?"selected":"")+'>'+E(getParent()?.title||"Contact")+' · gray bubble</option></select></label>':"")+
+   field("subtitle",kind==="account"?"Display name":kind==="thread"?"Contact description":selected==="music"?"Artist":"Date / time / subtitle",d.subtitle)+
+   textfield("body",kind==="account"?"Bio":msg?"Message":post?"Caption":kind==="thread"?"About contact":"Content",d.body)+
+   field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+
+   field("position","Display order",d.position,"number",true)+'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small><button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
+  }else if(isSpecial()){
+   const p=getParent();
+   if(p){
+    const list=children();
+    html='<div class="aw-section-head"><div class="aw-person">'+img(p)+'<div><h2>'+E(p.title)+'</h2><small>'+E(p.subtitle)+'</small></div></div>'+A("parent-edit","Edit profile")+A("root","Back")+'</div>';
+    if(selected==="messages"){
+     html+='<div class="aw-chat">'+(list.length?list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'">'+(safeUrl(r.url)?'<img src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<span>'+E(r.body)+'</span><small>'+E(r.subtitle)+' · '+(r.published?"Published":"Draft")+'</small></button>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><label><input name="published" type="checkbox"> Publish</label></div><div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
+    }else{
+     html+=A("new-post","＋ New post")+'<div class="aw-post-grid">'+list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+'>'+ (safeUrl(r.url)?'<img src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<p>'+E(r.body||r.subtitle||"Post")+'</p>'+mark(r)+'</button>').join("")+'</div>'+(list.length?"":'<p class="aw-muted">No posts yet.</p>');
+    }
+   }else{
+    html='<div class="aw-section-head"><h2>'+E(selected==="messages"?"Messages":"Instagram accounts")+'</h2>'+A("new-root",selected==="messages"?"✎ New chat":"＋ Add account")+'</div><div class="aw-list">'+roots().map(r=>'<button type="button" class="aw-list-row" data-aw="parent" '+attrs(r)+'>'+img(r)+'<span><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||"")+'</small></span>'+mark(r)+'</button>').join("")+'</div>';
+    const legacy=rows().filter(r=>r.kind==="entry");
+    if(legacy.length)html+='<h3>Existing entries</h3><div class="aw-list">'+legacy.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row"><span>'+E(r.title)+'</span>'+mark(r)+'</button>').join("")+'</div>';
+   }
+  }else{
+   html='<div class="aw-section-head"><h2>'+E(titles[selected])+'</h2>'+A("new","＋ Add content")+'</div><div class="aw-list">'+rows().map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row">'+(selected==="photos"?img(r):"")+'<span><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||r.body.slice(0,100))+'</small></span>'+mark(r)+'</button>').join("")+'</div>'+(rows().length?"":'<p class="aw-muted">Nothing here yet. Add your first entry.</p>');
+  }
+  panel.innerHTML=head+(error?'<p class="aw-error" role="status">'+E(error)+'</p>':"")+'<div class="aw-content">'+html+'</div>';
+ }
+ async function persist(d){
+  if(!admin||!session)throw Error("Sign in first.");
+  if(!d.title?.trim())throw Error("Title is required.");
+  if(d.url&&!safeUrl(d.url))throw Error("Use an HTTPS URL.");
+  if(d.kind==="message"&&!d.body.trim()&&!d.url)throw Error("Enter a message or image URL.");
+  if(d.kind==="post"&&!d.url)throw Error("An image URL is required.");
+  if(d.published&&d.parent_id&&!allRows.find(r=>r.id===d.parent_id)?.published)throw Error("Publish the parent account or conversation first.");
+  if(!d.published&&d.id&&allRows.some(r=>r.parent_id===d.id&&r.published))throw Error("Unpublish its messages or posts first.");
+  if(d.published&&!allRows.find(r=>r.id===d.id)?.published&&!confirm("Publish this content publicly?"))return false;
+  const {id,created_at,updated_at,...data}=d;
+  const res=await req(base+(id?"?id=eq."+encodeURIComponent(id):""),{method:id?"PATCH":"POST",body:{...data,updated_at:new Date().toISOString()},prefer:"return=representation"});
+  if(!res?.length)throw Error("Save denied.");
+  await loadAdmin();await loadPublic();return res[0];
+ }
+ panel.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-aw]");if(!b||!admin||saving)return;
+  const a=b.dataset.aw;error="";
+  if(a==="logout"){preview=false;selected=null;parent=null;draft=null;await signOut();show();return}
+  if(a==="home"){selected=null;parent=null;draft=null}
+  if(a==="app"){selected=b.dataset.appId;parent=null;draft=null;openApp(selected)}
+  if(a==="root"){parent=null;draft=null;openApp(selected)}
+  if(a==="parent"){parent=b.dataset.id;draft=null;openApp(selected);if(selected==="messages"){state.thread=parent;state.view="ammar-thread";render()}}
+  if(a==="new")draft=newDraft();
+  if(a==="new-root")draft=newDraft(selected==="messages"?"thread":"account");
+  if(a==="new-post")draft=newDraft("post");
+  if(a==="parent-edit")draft={...getParent()};
+  if(a==="edit")draft={...allRows.find(r=>r.id===b.dataset.id)};
+  if(a==="cancel")draft=null;
+  if(a==="delete"&&draft?.id){
+   if(!confirm("Delete this entry permanently?"))return;
+   try{if(allRows.some(r=>r.parent_id===draft.id))throw Error("Delete the child messages or posts first.");const res=await req(base+"?id=eq."+encodeURIComponent(draft.id),{method:"DELETE",prefer:"return=representation"});if(!res?.length)throw Error("Delete denied.");if(parent===draft.id)parent=null;draft=null;await loadAdmin();await loadPublic()}catch(err){error=err.message}
+  }
+  show();syncPhone();
+ });
+ panel.addEventListener("change",e=>{if(e.target.matches("[data-aw-preview]")){preview=e.target.checked;syncPhone()}});
+ panel.addEventListener("submit",async e=>{
+  if(!["aw-entry","aw-compose"].includes(e.target.id))return;
+  e.preventDefault();if(saving||!admin)return;
+  const form=e.target,fd=new FormData(form),compose=form.id==="aw-compose",d=compose?newDraft("message"):{...draft};
+  for(const k of ["title","subtitle","body","url","direction"])if(fd.has(k))d[k]=String(fd.get(k)).trim();
+  if(fd.has("position"))d.position=Number(fd.get("position"));
+  d.published=fd.has("published");saving=true;error="";
+  const sb=form.querySelector('[type="submit"]');if(sb)sb.disabled=true;
+  try{const result=await persist(d);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}show();syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
+ });
+ mq.addEventListener("change",show);
+ return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin,selectApp(id){selected=id;parent=null;draft=null;show()},reset(){selected=null;parent=null;draft=null;preview=false;show()}};
+}
+  const work=workspace();
   render=function(){
+    work.show();
     if(state.screen!=="app")return;
     if(state.app==="calculator"){origRender();return}
     const rows=displayRows(state.app);
@@ -98,7 +202,7 @@
   async function signOut(){
     const old=session;session=null;admin=false;allRows=[];editing=null;
     if(old)try{await req("/auth/v1/logout",{method:"POST",token:old.access_token})}catch{}
-    state.view=null;notice="Signed out.";render();
+    state.view=null;notice="Signed out.";work.reset();render();
   }
   document.addEventListener("click",async e=>{
     const el=e.target.closest("[data-ammar]");if(!el)return;
@@ -106,7 +210,7 @@
     if(a==="detail"){state.note=el.dataset.id;state.view="ammar-detail"}
     else if(a==="thread"){state.thread=el.dataset.name;state.view="ammar-thread"}
     else if(a==="login"){state.view="ammar-login"}
-    else if(a==="admin"&&admin){state.view="ammar-admin";try{await loadAdmin()}catch(err){notice=err.message}}
+    else if(a==="admin"&&admin){state.view=work.active()?null:"ammar-admin";try{await loadAdmin();work.show()}catch(err){notice=err.message}}
     else if(a==="new"&&admin){editing=null;state.view="ammar-edit"}
     else if(a==="edit"&&admin){editing=allRows.find(r=>r.id===el.dataset.id);if(editing)state.view="ammar-edit"}
     else if(a==="logout"){return signOut()}
@@ -125,7 +229,7 @@
         session=await req("/functions/v1/ammar-phone-login",{method:"POST",token:null,body:{username:String(data.get("username")).trim(),password:String(data.get("password"))}});
         const allowed=await req("/rest/v1/ammar_phone_admins?select=user_id");
         if(!allowed?.length){await signOut();state.view="ammar-login";throw Error("This account does not have Ammar Phone access.")}
-        admin=true;await loadAdmin();state.view="ammar-admin";notice="Signed in.";
+        admin=true;await loadAdmin();state.view=work.active()?null:"ammar-admin";notice="Signed in.";if(work.active())goHome();work.show();
       }else{
         if(!admin||!session)throw Error("Sign in first.");
         const payload={app:String(data.get("app")),title:String(data.get("title")).trim(),subtitle:String(data.get("subtitle")),body:String(data.get("body")),url:String(data.get("url")).trim(),direction:String(data.get("direction")),position:Number(data.get("position")),published:data.has("published"),updated_at:new Date().toISOString()};
