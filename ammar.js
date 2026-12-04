@@ -18,8 +18,34 @@
     return data;
   }
   const base="/rest/v1/ammar_phone_entries";
+
+  const APPEARANCE_ID="5b50df62-66d1-4a6d-94f4-07e94dc8ae21";
+  let appearance={theme:"dark",lock:"",home:""},appearancePreview=null,localTheme=null;
+  const originalLayer=layer;
+  function readAppearance(){
+    const r=publicRows.find(x=>x.id===APPEARANCE_ID&&x.app==="settings");
+    let v={};try{v=JSON.parse(r?.body||"{}")||{}}catch{}
+    appearance={theme:v.theme==="light"?"light":"dark",lock:safeUrl(v.lock),home:safeUrl(v.home)};
+  }
+  function applyAppearance(){
+    const a=appearancePreview||appearance;
+    darkMode=(appearancePreview?a.theme:(localTheme||a.theme))==="dark";
+    const p=$("phone"),url=state.screen==="lock"?a.lock:a.home;
+    if(url)p.style.setProperty("--wall","url("+JSON.stringify(url)+")");else p.style.removeProperty("--wall");
+    p.classList.toggle("dark-ui",state.screen==="app"&&darkMode);
+    p.classList.toggle("ammar-light-ui",state.screen==="app"&&!darkMode);
+  }
+  layer=function(which){originalLayer(which);applyAppearance()};
+  function appearanceForm(a){
+    return '<div class="aw-section-head"><h2>Wallpaper & Appearance</h2></div><p class="aw-muted">Customize the phone for everyone. Preview changes before saving.</p><form id="aw-appearance" class="ammar-form aw-form"><div class="aw-theme-options">'+["light","dark"].map(t=>'<label class="aw-theme-choice"><input type="radio" name="theme" value="'+t+'" '+(a.theme===t?"checked":"")+'><span class="aw-theme-sample '+t+'"><i></i><i></i><i></i></span><strong>'+ (t==="light"?"Light":"Dark")+'</strong></label>').join("")+'</div><label>Lock Screen wallpaper URL<input name="lock" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.lock)+'"></label><button type="button" class="aw-button" data-aw="preview-lock">Preview Lock Screen</button><label>Home Screen wallpaper URL<input name="home" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.home)+'"></label><button type="button" class="aw-button" data-aw="preview-home">Preview Home Screen</button><button type="button" class="aw-button" data-aw="copy-wallpaper">Use lock wallpaper for Home Screen</button><button type="button" class="aw-button" data-aw="reset-appearance">Restore original wallpaper & dark theme</button><p class="aw-muted">Empty URLs restore the original wallpaper. Saved settings are public.</p><button class="aw-primary" type="submit">Save appearance</button></form>';
+  }
+  function readAppearanceForm(form){
+    const d=new FormData(form), lock=String(d.get("lock")||"").trim(),home=String(d.get("home")||"").trim();
+    if((lock&&!safeUrl(lock))||(home&&!safeUrl(home)))throw Error("Use valid HTTPS image URLs.");
+    return {theme:d.get("theme")==="light"?"light":"dark",lock,home};
+  }
   async function loadPublic(){
-    try{publicRows=await req(base+"?select=*&published=eq.true&order=position.asc,created_at.asc",{token:null});loaded=true;loadError=""}
+    try{publicRows=await req(base+"?select=*&published=eq.true&order=position.asc,created_at.asc",{token:null});loaded=true;loadError="";readAppearance();applyAppearance()}
     catch(e){loadError=e.message;loaded=true}
     if(state.screen==="app"&&state.view!=="ammar-admin"&&state.view!=="ammar-edit"&&state.view!=="ammar-login")render();
   }
@@ -94,13 +120,13 @@ function instagram(items){
       const items=allRows.filter(r=>r.app===adminApp&&(!r.kind||r.kind==="entry"));
       return [pageHeader("Settings","Content Editor"),'<div class="large-title">Content Editor</div><p class="fine-title">Manage your phone. Changes save to Supabase.</p><label class="ammar-filter">Application<select id="ammar-filter">'+Object.entries(titles).filter(([a])=>a!=="settings").map(([a,t])=>'<option value="'+a+'" '+(adminApp===a?"selected":"")+'>'+E(t)+'</option>').join("")+'</select></label>'+button("new","＋ Add content")+status()+'<div class="ios-list">'+items.map(r=>row(r.title,(r.published?"Published":"Draft")+' · '+(r.subtitle||r.body.slice(0,75)),'data-ammar="edit" data-id="'+E(r.id)+'"')).join("")+'</div>'+(items.length?"":'<p class="fine-title">No entries yet.</p>')+button("logout","Sign out")];
     }
-    return [pageHeader("Home","Settings"),'<div class="large-title">Settings</div><div class="profile-banner"><span class="profile-silhouette">'+svg("about")+'</span><div><h2>Ammar’s Phone</h2><p>Personal archive</p></div></div><div class="list-group"><div class="ios-row"><span class="row-main"><strong>Appearance</strong><span class="row-sub">Dark mode</span></span><button class="switch '+(darkMode?"on":"")+'" data-action="dark-mode" role="switch" aria-checked="'+darkMode+'"></button></div>'+row("Lock Screen","Return to lock screen",'data-action="lock"')+row(admin?"Content Editor":"Admin Login",admin?"Manage published content and drafts":"Owner access only",'data-ammar="'+(admin?"admin":"login")+'"')+'</div>'+status()];
+    return [pageHeader("Home","Settings"),'<div class="large-title">Settings</div><div class="profile-banner"><span class="profile-silhouette">'+svg("about")+'</span><div><h2>Ammar’s Phone</h2><p>Personal archive</p></div></div><div class="list-group"><div class="ios-row"><span class="row-main"><strong>Appearance</strong><span class="row-sub">Dark mode · this session</span></span><button class="switch '+(darkMode?"on":"")+'" data-action="dark-mode" role="switch" aria-checked="'+darkMode+'"></button></div>'+row("Lock Screen","Return to lock screen",'data-action="lock"')+row(admin?"Content Editor":"Admin Login",admin?"Manage published content and drafts":"Owner access only",'data-ammar="'+(admin?"admin":"login")+'"')+'</div>'+status()];
   }
 function workspace(){
  const mq=matchMedia("(min-width: 900px)");
  const panel=document.createElement("aside");panel.id="ammar-workspace";panel.hidden=true;panel.setAttribute("aria-label","Desktop content editor");document.querySelector(".site").append(panel);
  let selected=null,parent=null,draft=null,preview=false,filter="",saving=false,error="";
- const groups=[["Social",["instagram"]],["Messaging",["messages","mail","phone","about"]],["Library",["photos","notes","music"]],["Utilities",["calendar","clock","safari"]]];
+ const groups=[["Social",["instagram"]],["Messaging",["messages","mail","phone","about"]],["Library",["photos","notes","music"]],["Utilities",["calendar","clock","safari"]],["Personalization",["settings"]]];
  const A=(a,t,extra="")=>'<button type="button" class="aw-button" data-aw="'+a+'" '+extra+'>'+E(t)+'</button>';
  const img=(r,cls="aw-avatar")=>safeUrl(r?.url)?'<img class="'+cls+'" src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="'+cls+' aw-initial">'+E((r?.title||"?").slice(0,2).toUpperCase())+'</span>';
  const rows=()=>allRows.filter(r=>r.app===selected);
@@ -121,8 +147,8 @@ function workspace(){
   const head='<header class="aw-header"><div><span class="aw-eyebrow">OWNER WORKSPACE</span><h1>Make it yours.</h1></div>'+A("logout","Sign out")+'</header><div class="aw-toolbar">'+A("home","Apps")+(selected?'<span> / '+E(titles[selected])+'</span>':"")+'<label class="aw-preview"><input type="checkbox" data-aw-preview '+(preview?"checked":"")+'> Preview drafts</label></div>';
   let html="";
   if(!selected){
-   html='<p class="aw-muted">Select an app to edit its contents. Your phone on the left is a live preview.</p>'+groups.map(([name,apps])=>'<section class="aw-category"><h2>'+E(name)+'</h2><div class="aw-grid">'+apps.map(id=>'<button type="button" class="aw-tile" data-aw="app" data-app-id="'+id+'">'+appIcon({id,label:titles[id]}).replace(/^<button[^>]*>/,"") .replace(/<\/button>$/,"").replace(/\sid="cal-icon-(?:day|number)"/g,"")+'<small>'+allRows.filter(r=>r.app===id&&!r.parent_id).length+' entries</small></button>').join("")+'</div></section>').join("");
-  }else if(draft){
+   html='<p class="aw-muted">Select an app to edit its contents. Your phone on the left is a live preview.</p>'+groups.map(([name,apps])=>'<section class="aw-category"><h2>'+E(name)+'</h2><div class="aw-grid">'+apps.map(id=>'<button type="button" class="aw-tile" data-aw="app" data-app-id="'+id+'">'+appIcon({id,label:titles[id]}).replace(/^<button[^>]*>/,"") .replace(/<\/button>$/,"").replace(/\sid="cal-icon-(?:day|number)"/g,"")+'<small>'+(id==='settings'?'Wallpaper & Appearance':allRows.filter(r=>r.app===id&&!r.parent_id).length+' entries')+'</small></button>').join("")+'</div></section>').join("");
+  }else if(selected==="settings"){html=appearanceForm(appearancePreview||appearance)}else if(draft){
    const d=draft,kind=d.kind||"entry",msg=kind==="message",post=kind==="post";
    html='<div class="aw-section-head"><h2>'+E(d.id?"Edit "+kind:"New "+kind)+'</h2>'+A("cancel","Cancel")+'</div><form id="aw-entry" class="ammar-form aw-form">'+(msg||post?'<p class="aw-muted">'+E(getParent()?.title||d.title)+'</p>':field("title",kind==="thread"?"Contact name":kind==="account"?"Instagram username":selected==="music"?"Song title":"Title",d.title,"text",true))+
    (msg?'<label>Sender<select name="direction"><option value="me" '+(d.direction==="me"?"selected":"")+'>Ammar · blue bubble</option><option value="them" '+(d.direction==="them"?"selected":"")+'>'+E(getParent()?.title||"Contact")+' · gray bubble</option></select></label>':"")+
@@ -167,6 +193,8 @@ function workspace(){
  panel.addEventListener("click",async e=>{
   const b=e.target.closest("[data-aw]");if(!b||!admin||saving)return;
   const a=b.dataset.aw;error="";
+  if(["preview-lock","preview-home","copy-wallpaper","reset-appearance"].includes(a)){const form=panel.querySelector("#aw-appearance");if(!form)return;try{if(a==="copy-wallpaper")form.elements.home.value=form.elements.lock.value;if(a==="reset-appearance"){form.elements.lock.value="";form.elements.home.value="";form.elements.theme.value="dark"}appearancePreview=readAppearanceForm(form);if(a==="preview-lock")lock();else if(a==="preview-home")goHome();else{applyAppearance();syncPhone()}}catch(err){const p=document.createElement("p");p.className="aw-error";p.textContent=err.message;form.prepend(p)}return}
+  if(appearancePreview){appearancePreview=null;applyAppearance()}
   if(a==="logout"){preview=false;selected=null;parent=null;draft=null;await signOut();show();return}
   if(a==="home"){selected=null;parent=null;draft=null}
   if(a==="app"){selected=b.dataset.appId;parent=null;draft=null;openApp(selected)}
@@ -184,8 +212,9 @@ function workspace(){
   }
   show();syncPhone();
  });
- panel.addEventListener("change",e=>{if(e.target.matches("[data-aw-preview]")){preview=e.target.checked;syncPhone()}});
+ panel.addEventListener("change",e=>{if(e.target.matches("[data-aw-preview]")){preview=e.target.checked;syncPhone()}else if(e.target.closest("#aw-appearance")){try{appearancePreview=readAppearanceForm(e.target.closest("form"));applyAppearance();syncPhone()}catch{}}});
  panel.addEventListener("submit",async e=>{
+  if(e.target.id==="aw-appearance"){e.preventDefault();if(saving||!admin)return;const form=e.target;const sb=form.querySelector('[type="submit"]');saving=true;sb.disabled=true;try{const a=readAppearanceForm(form);const res=await req(base+"?on_conflict=id",{method:"POST",prefer:"resolution=merge-duplicates,return=representation",body:{id:APPEARANCE_ID,app:"settings",kind:"entry",title:"Wallpaper & Appearance",body:JSON.stringify(a),published:true,updated_at:new Date().toISOString()}});if(!res?.length)throw Error("Save denied.");appearancePreview=null;localTheme=null;await loadAdmin();await loadPublic();show();syncPhone();const p=document.createElement("p");p.className="aw-muted";p.setAttribute("role","status");p.textContent="Appearance saved for all visitors.";panel.querySelector(".aw-content").prepend(p)}catch(err){const p=document.createElement("p");p.className="aw-error";p.textContent=err.message;form.prepend(p)}finally{saving=false;sb.disabled=false}return}
   if(!["aw-entry","aw-compose"].includes(e.target.id))return;
   e.preventDefault();if(saving||!admin)return;
   const form=e.target,fd=new FormData(form),compose=form.id==="aw-compose",d=compose?newDraft("message"):{...draft};
@@ -195,10 +224,11 @@ function workspace(){
   const sb=form.querySelector('[type="submit"]');if(sb)sb.disabled=true;
   try{const result=await persist(d);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}show();syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
  });
- mq.addEventListener("change",show);
- return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin&&mq.matches,selectApp(id){selected=id;parent=null;draft=null;show()},quick(app,kind){selected=app;parent=null;draft=newDraft(kind);show()},reset(){selected=null;parent=null;draft=null;preview=false;show()}};
+ mq.addEventListener("change",()=>{if(!mq.matches){appearancePreview=null;applyAppearance();syncPhone()}show()});
+ return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin&&mq.matches,selectApp(id){selected=id;parent=null;draft=null;show()},quick(app,kind){selected=app;parent=null;draft=newDraft(kind);show()},reset(){selected=null;parent=null;draft=null;preview=false;appearancePreview=null;applyAppearance();show()}};
 }
   const work=workspace();
+  document.addEventListener("click",e=>{if(e.target.closest('[data-action="dark-mode"]')){e.preventDefault();e.stopImmediatePropagation();localTheme=darkMode?"light":"dark";appearancePreview=null;applyAppearance();render();}},true);
   render=function(){
     if(state.screen!=="app")return;
     if(state.app==="calculator"){origRender();return}
