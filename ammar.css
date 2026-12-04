@@ -77,3 +77,20 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone .conversation .bubble-row.me:has(+ .bubble-row.me) .bubble::after,
 #phone .conversation .bubble-row.them:has(+ .bubble-row.them) .bubble::before,
 #phone .conversation .bubble-row.them:has(+ .bubble-row.them) .bubble::after{display:none}
+
+
+/* Compact iMessage clusters: 2px between consecutive bubbles from one sender. */
+#phone .conversation .bubble-row{margin:0}
+#phone .conversation .bubble-row + .bubble-row{margin-top:10px}
+#phone .conversation .bubble-row.me + .bubble-row.me,
+#phone .conversation .bubble-row.them + .bubble-row.them{margin-top:2px}
+#phone .conversation .date-divider{margin:16px 0 10px}
+#phone .conversation .bubble-row + .date-divider{margin-top:18px}
+#ammar-workspace .aw-chat{gap:0}
+#ammar-workspace .aw-bubble + .aw-bubble{margin-top:10px}
+#ammar-workspace .aw-bubble.me + .aw-bubble.me,
+#ammar-workspace .aw-bubble.them + .aw-bubble.them{margin-top:2px}
+#ammar-workspace .aw-bubble.me:has(+ .aw-bubble.me)::before,
+#ammar-workspace .aw-bubble.me:has(+ .aw-bubble.me)::after,
+#ammar-workspace .aw-bubble.them:has(+ .aw-bubble.them)::before,
+#ammar-workspace .aw-bubble.them:has(+ .aw-bubble.them)::after{display:none}
