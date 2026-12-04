@@ -237,3 +237,25 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #ammar-workspace .aw-send-status{min-height:14px;margin:6px 0;font-size:11px}
 #ammar-workspace .aw-send-error{color:#ff6961}
 #ammar-workspace[data-theme="light"] .aw-send-error,#ammar-workspace[data-theme="light"] .aw-msg-retry{color:#b4232a}
+
+
+/* Multi-image Gallery uploader, isolated from the simulated phone. */
+.ammar-bulk-dialog{--bulk-bg:#1c1c1e;--bulk-text:#f7f7fa;--bulk-sub:#a1a1aa;--bulk-line:#424247;--bulk-field:#2b2b30;box-sizing:border-box;width:min(620px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--bulk-bg);color:var(--bulk-text);border:1px solid var(--bulk-line);border-radius:22px;padding:22px;box-shadow:0 20px 80px #0008;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:dark}
+.ammar-bulk-dialog[data-theme=light]{--bulk-bg:#fff;--bulk-text:#17171b;--bulk-sub:#64646e;--bulk-line:#d8d8df;--bulk-field:#f2f2f7;color-scheme:light}
+.ammar-bulk-dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
+.aw-bulk-head,.aw-bulk-options,.aw-bulk-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.aw-bulk-head h2{font-size:23px;margin:0;letter-spacing:-.025em}
+.aw-bulk-head p,.aw-bulk-hint{font-size:12px;line-height:1.5;color:var(--bulk-sub)}
+.ammar-bulk-dialog button,.aw-bulk-picker,.ammar-bulk-dialog select{border:1px solid var(--bulk-line);background:var(--bulk-field);color:var(--bulk-text);border-radius:10px;padding:10px 13px;font:inherit;font-size:13px;cursor:pointer}
+.ammar-bulk-dialog button:disabled,.aw-bulk-picker:has(input:disabled){opacity:.5;cursor:default}
+.ammar-bulk-dialog .aw-primary{background:#007aff;border-color:#007aff;color:#fff;font-weight:650}
+.aw-bulk-picker{display:inline-flex;align-items:center}
+.aw-bulk-picker input{display:none}
+.aw-bulk-options label:not(.aw-bulk-picker){display:flex;align-items:center;gap:8px;font-size:12px;color:var(--bulk-sub)}
+.aw-bulk-list{max-height:45dvh;overflow:auto;display:grid;gap:7px;margin:12px 0 18px}
+.aw-bulk-row{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--bulk-line);border-radius:12px;min-width:0}
+.aw-bulk-row img{width:54px;height:54px;flex:none;object-fit:cover;border-radius:7px;background:var(--bulk-field)}
+.aw-bulk-row>div{display:grid;gap:4px;min-width:0;flex:1}
+.aw-bulk-row strong{font-size:13px;overflow-wrap:anywhere}
+.aw-bulk-row small{font-size:12px;color:var(--bulk-sub);overflow-wrap:anywhere}
+.aw-bulk-footer{justify-content:flex-end}
