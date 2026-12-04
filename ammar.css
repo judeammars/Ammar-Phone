@@ -225,3 +225,15 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone .ammar-playback-controls:has(+.ammar-keyboard-visible){padding-bottom:5px}
 #phone .au-visual-keyboard{pointer-events:none}
 @media(max-height:600px){#phone.in-app .au-visual-keyboard{height:clamp(130px,25dvh,166px)}}
+
+
+/* Optimistic send status: a bubble is visible immediately but never marked
+   published until the server acknowledges its save. */
+#ammar-workspace .aw-msg-pending .aw-bubble{opacity:.78;cursor:default}
+#ammar-workspace .aw-msg-failed .aw-bubble{outline:1px solid #ff453a;opacity:1}
+#ammar-workspace .aw-msg-retry{border:1px solid #ff453a77;color:#ff6961;background:transparent;border-radius:8px;font-size:11px;padding:5px 7px;flex:none;cursor:pointer}
+#ammar-workspace .aw-msg-retry[hidden]{display:none!important}
+#ammar-workspace .aw-msg-delete:disabled{opacity:.25;cursor:wait}
+#ammar-workspace .aw-send-status{min-height:14px;margin:6px 0;font-size:11px}
+#ammar-workspace .aw-send-error{color:#ff6961}
+#ammar-workspace[data-theme="light"] .aw-send-error,#ammar-workspace[data-theme="light"] .aw-msg-retry{color:#b4232a}
