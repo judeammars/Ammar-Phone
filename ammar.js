@@ -270,6 +270,13 @@ function workspace(){
  const mq=matchMedia("(min-width: 900px)");
  const panel=document.createElement("aside");panel.id="ammar-workspace";panel.hidden=true;panel.setAttribute("aria-label","Desktop content editor");document.querySelector(".site").append(panel);
  let selected=null,parent=null,draft=null,preview=false,filter="",saving=false,error="";
+ let chatModes={};try{chatModes=JSON.parse(sessionStorage.getItem("ammar-phone-chat-modes-v1")||"{}")||{}}catch{}
+ const autoPublish=()=>!!(parent&&getParent()?.published&&chatModes[parent]===true);
+ function setAuto(value){if(!parent)return;chatModes[parent]=!!value;try{sessionStorage.setItem("ammar-phone-chat-modes-v1",JSON.stringify(chatModes))}catch{}}
+ function rememberComposer(){const form=panel.querySelector("#aw-compose");return form?Object.fromEntries(new FormData(form)):null}
+ function restoreComposer(values){const form=panel.querySelector("#aw-compose");if(!form||!values)return;for(const [k,v] of Object.entries(values)){if(form.elements[k])form.elements[k].value=v}form.elements.url?.dispatchEvent(new Event("change",{bubbles:true}))}
+ function refreshChat(values){show();restoreComposer(values);syncPhone()}
+
  const groups=[["Social",["instagram"]],["Messaging",["messages","mail","phone","about"]],["Library",["photos","notes","music"]],["Utilities",["calendar","clock","safari"]],["Personalization",["settings"]]];
  const A=(a,t,extra="")=>'<button type="button" class="aw-button" data-aw="'+a+'" '+extra+'>'+E(t)+'</button>';
  const img=(r,cls="aw-avatar")=>mediaUrl(r?.url)?'<img class="'+cls+'" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="'+cls+' aw-initial">'+E((r?.title||"?").slice(0,2).toUpperCase())+'</span>';
@@ -299,14 +306,15 @@ function workspace(){
    field("subtitle",kind==="account"?"Display name":kind==="thread"?"Contact description":selected==="music"?"Artist":"Date / time / subtitle",d.subtitle)+
    textfield("body",kind==="account"?"Bio":msg?"Message":post?"Caption":kind==="thread"?"About contact":"Content",d.body)+
    field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+
-   field("position","Display order",d.position,"number",true)+'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small><button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
+   field("position","Display order",d.position,"number",true)+(msg||kind==="thread"?'<small class="aw-muted">Publishing is managed from the conversation. Edits keep the current visibility.</small>':'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small>')+'<button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
   }else if(isSpecial()){
    const p=getParent();
    if(p){
     const list=children();
     html='<div class="aw-section-head"><div class="aw-person">'+img(p)+'<div><h2>'+E(p.title)+'</h2><small>'+E(p.subtitle)+'</small></div></div>'+A("parent-edit","Edit profile")+A("root","Back")+'</div>';
     if(selected==="messages"){
-     html+='<div class="aw-chat">'+(list.length?list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<span>'+E(r.body)+'</span><small>'+E(r.subtitle)+' · '+(r.published?"Published":"Draft")+'</small></button>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><label><input name="published" type="checkbox"> Publish</label></div><div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
+     const pending=list.filter(r=>!r.published).length;
+     html+='<div class="aw-chat-publish"><div><strong>'+ (autoPublish()?"Auto Publish is on":"Draft mode")+'</strong><small>'+pending+' draft'+(pending===1?"":"s")+' · '+list.filter(r=>r.published).length+' published</small></div><div class="aw-chat-publish-actions">'+(!p.published||pending?'<button type="button" class="aw-primary" data-aw="publish-chat">Publish all'+(pending?' ('+pending+')':'')+'</button>':"")+A(autoPublish()?"pause-chat":"auto-chat",autoPublish()?"Pause auto publish":"Enable auto publish")+(pending?A("delete-drafts","Delete drafts"):"")+'</div></div><div class="aw-chat">'+(list.length?list.map(r=>'<div class="aw-msg-row '+(r.direction==="me"?"me":"them")+'"><button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<span>'+E(r.body)+'</span><small>'+E(r.subtitle)+' · '+(r.published?"Published":"Draft")+'</small></button><button class="aw-msg-delete" type="button" data-aw="delete-message" '+attrs(r)+' aria-label="Delete message" title="Delete message">×</button></div>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><span class="aw-state">'+(autoPublish()?"Auto publish":"Saving as draft")+'</span></div><div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" aria-label="Send message" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
     }else{
      html+=A("new-post","＋ New post")+'<div class="aw-post-grid">'+list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+'>'+ (mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<p>'+E(r.body||r.subtitle||"Post")+'</p>'+mark(r)+'</button>').join("")+'</div>'+(list.length?"":'<p class="aw-muted">No posts yet.</p>');
     }
@@ -323,7 +331,7 @@ function workspace(){
   if(form){if(form.id==="aw-appearance"){media.attach(form,form.elements.lock,"wallpaper");media.attach(form,form.elements.home,"wallpaper")}else if(form.id==="aw-compose"){media.attach(form,form.elements.url,"gallery")}else if(draft){const kind=draft.kind;const cropKind=["thread","account"].includes(kind)||selected==="about"?"avatar":kind==="post"?"post":kind==="message"||selected==="photos"||selected==="messages"||selected==="instagram"?"gallery":null;if(cropKind)media.attach(form,form.elements.url,cropKind)}}
 
  }
- async function persist(d){
+ async function persist(d,skipConfirm=false){
   if(!admin||!session)throw Error("Sign in first.");
   if(!d.title?.trim())throw Error("Title is required.");
   if(d.url&&!safeUrl(d.url))throw Error("Use an HTTPS URL.");
@@ -331,7 +339,7 @@ function workspace(){
   if(d.kind==="post"&&!d.url)throw Error("An image URL is required.");
   if(d.published&&d.parent_id&&!allRows.find(r=>r.id===d.parent_id)?.published)throw Error("Publish the parent account or conversation first.");
   if(!d.published&&d.id&&allRows.some(r=>r.parent_id===d.id&&r.published))throw Error("Unpublish its messages or posts first.");
-  if(d.published&&!allRows.find(r=>r.id===d.id)?.published&&!confirm("Publish this content publicly?"))return false;
+  if(d.published&&!skipConfirm&&!allRows.find(r=>r.id===d.id)?.published&&!confirm("Publish this content publicly?"))return false;
   const {id,created_at,updated_at,...data}=d;
   const res=await req(base+(id?"?id=eq."+encodeURIComponent(id):""),{method:id?"PATCH":"POST",body:{...data,updated_at:new Date().toISOString()},prefer:"return=representation"});
   if(!res?.length)throw Error("Save denied.");
@@ -340,6 +348,30 @@ function workspace(){
  panel.addEventListener("click",async e=>{
   const b=e.target.closest("[data-aw]");if(!b||!admin||saving)return;
   const a=b.dataset.aw;error="";
+  if(["publish-chat","auto-chat","pause-chat","delete-message","delete-drafts"].includes(a)){
+   if(selected!=="messages"||!parent||!getParent())return;
+   const values=rememberComposer(), p=getParent(), pending=children().filter(r=>!r.published);
+   if(a==="pause-chat"){setAuto(false);refreshChat(values);return}
+   if(a==="auto-chat"&&p.published&&!pending.length){if(!confirm("Enable auto publish? New messages will be visible to visitors immediately."))return;setAuto(true);refreshChat(values);return}
+   if(a==="publish-chat"||a==="auto-chat"){if(!confirm("Publish this conversation and all its drafts? New messages will also publish automatically until paused."))return}
+   if(a==="delete-drafts"&&(!pending.length||!confirm("Delete all "+pending.length+" draft messages? Published messages will be kept.")))return;
+   const target=a==="delete-message"?children().find(r=>r.id===b.dataset.id):null;
+   if(a==="delete-message"&&(!target||!confirm("Delete this "+(target.published?"published":"draft")+" message?")))return;
+   saving=true;b.disabled=true;
+   try{
+    if(a==="publish-chat"||a==="auto-chat"){
+     const result=await req(base+"?app=eq.messages&or=(id.eq."+encodeURIComponent(parent)+",and(parent_id.eq."+encodeURIComponent(parent)+",kind.eq.message))",{method:"PATCH",body:{published:true,updated_at:new Date().toISOString()},prefer:"return=representation"});
+     if(!Array.isArray(result)||!result.some(r=>r.id===parent&&r.published))throw Error("Publish denied.");
+     setAuto(true);
+    }else{
+     const query=base+"?app=eq.messages&kind=eq.message&parent_id=eq."+encodeURIComponent(parent)+(target?"&id=eq."+encodeURIComponent(target.id):"&published=eq.false");
+     const result=await req(query,{method:"DELETE",prefer:"return=representation"});
+     if(!result?.length)throw Error("No messages deleted.");
+    }
+    await loadAdmin();await loadPublic();
+   }catch(err){error=err.message}finally{saving=false;b.disabled=false}
+   refreshChat(values);return;
+  }
   if(a==="test-pin"){lock();return}
   if(["preview-lock","preview-home","copy-wallpaper","reset-appearance"].includes(a)){const form=panel.querySelector("#aw-appearance");if(!form)return;try{if(a==="copy-wallpaper")form.elements.home.value=form.elements.lock.value;if(a==="reset-appearance"){form.elements.lock.value="";form.elements.home.value="";form.elements.theme.value="dark"}appearancePreview=readAppearanceForm(form);if(a==="preview-lock")lock();else if(a==="preview-home")goHome();else{applyAppearance();syncPhone()}}catch(err){const p=document.createElement("p");p.className="aw-error";p.textContent=err.message;form.prepend(p)}return}
   if(appearancePreview){appearancePreview=null;applyAppearance()}
@@ -347,7 +379,7 @@ function workspace(){
   if(a==="home"){selected=null;parent=null;draft=null}
   if(a==="app"){selected=b.dataset.appId;parent=null;draft=null;openApp(selected)}
   if(a==="root"){parent=null;draft=null;openApp(selected)}
-  if(a==="parent"){parent=b.dataset.id;draft=null;openApp(selected);if(selected==="messages"){state.thread=parent;state.view="ammar-thread";render()}else if(selected==="instagram"){state.note=parent;state.view="ammar-ig-profile";render()}}
+  if(a==="parent"){parent=b.dataset.id;draft=null;openApp(selected);if(selected==="messages"){preview=true;state.thread=parent;state.view="ammar-thread";render()}else if(selected==="instagram"){state.note=parent;state.view="ammar-ig-profile";render()}}
   if(a==="new")draft=newDraft();
   if(a==="new-root")draft=newDraft(selected==="messages"?"thread":"account");
   if(a==="new-post")draft=newDraft("post");
@@ -383,9 +415,9 @@ function workspace(){
   const form=e.target,fd=new FormData(form),compose=form.id==="aw-compose",d=compose?newDraft("message"):{...draft};
   for(const k of ["title","subtitle","body","url","direction"])if(fd.has(k))d[k]=String(fd.get(k)).trim();
   if(fd.has("position"))d.position=Number(fd.get("position"));
-  d.published=fd.has("published");saving=true;error="";
+  d.published=compose?autoPublish():(d.kind==="message"||d.kind==="thread")?!!d.published:fd.has("published");saving=true;error="";
   const sb=form.querySelector('[type="submit"]');if(sb)sb.disabled=true;
-  try{const result=await persist(d);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}show();syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
+  try{const result=await persist(d,compose&&d.published);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}if(selected==="messages"&&parent){preview=true;if(state.screen==="app"&&state.app==="messages"){state.thread=parent;state.view="ammar-thread"}}show();syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
  });
  mq.addEventListener("change",()=>{if(!mq.matches){appearancePreview=null;applyAppearance();syncPhone()}show()});
  return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin&&mq.matches,selectApp(id){selected=id;parent=null;draft=null;show()},quick(app,kind){selected=app;parent=null;draft=newDraft(kind);show()},reset(){selected=null;parent=null;draft=null;preview=false;appearancePreview=null;applyAppearance();show()}};
