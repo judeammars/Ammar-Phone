@@ -239,18 +239,64 @@ function ammarKeyboardMarkup(){
   '<div class="au-keyboard-footer"><span></span></div></div>';
 }
 
+
+  // Sound envelopes ported from Nakula Phone; a user gesture unlocks Web Audio.
+  let chatAudioContext=null,chatSoundEnabled=true,lastChatKeySound=-Infinity;
+  try{chatSoundEnabled=localStorage.getItem("ammar-phone-chat-sound")!=="off"}catch{}
+  function armChatAudio(){
+    if(!chatSoundEnabled)return;
+    try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      chatAudioContext=chatAudioContext||new AC();
+      if(chatAudioContext.state==="suspended")chatAudioContext.resume().catch(()=>{});
+    }catch{}
+  }
+  function toggleChatAudio(button){
+    chatSoundEnabled=!chatSoundEnabled;
+    try{localStorage.setItem("ammar-phone-chat-sound",chatSoundEnabled?"on":"off")}catch{}
+    button.textContent=chatSoundEnabled?"Sound on":"Sound off";
+    button.setAttribute("aria-pressed",String(chatSoundEnabled));
+    if(chatSoundEnabled)armChatAudio();
+  }
+  document.addEventListener("pointerdown",e=>{if(e.isTrusted)armChatAudio()},true);
+  document.addEventListener("keydown",e=>{if(e.isTrusted&&!e.repeat)armChatAudio()},true);
+  function ammarIncomingSound(){
+    if(!chatSoundEnabled||!chatAudioContext||chatAudioContext.state!=="running"||document.hidden)return;
+    try{
+      const t=chatAudioContext.currentTime+.016;
+      [[0,880],[.13,1175]].forEach(([delay,f])=>{
+        const o=chatAudioContext.createOscillator(),g=chatAudioContext.createGain();
+        o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,t+delay);
+        g.gain.exponentialRampToValueAtTime(.075,t+delay+.018);
+        g.gain.exponentialRampToValueAtTime(.0001,t+delay+.24);
+        o.connect(g).connect(chatAudioContext.destination);o.start(t+delay);o.stop(t+delay+.25);
+      });
+    }catch{}
+  }
+  function ammarKeySound(){
+    if(!chatSoundEnabled||!chatAudioContext||chatAudioContext.state!=="running"||document.hidden)return;
+    try{
+      const t=chatAudioContext.currentTime,osc=chatAudioContext.createOscillator(),gain=chatAudioContext.createGain();
+      osc.type="triangle";
+      osc.frequency.setValueAtTime(650,t);osc.frequency.exponentialRampToValueAtTime(370,t+.017);
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.exponentialRampToValueAtTime(.048,t+.002);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.022);
+      osc.connect(gain).connect(chatAudioContext.destination);osc.start(t);osc.stop(t+.025);
+    }catch{}
+  }
   function ammarKeyFeedback(char){
     const keys=Array.from(document.querySelectorAll("#au-visual-keyboard [data-au-key]"));
     const value=char===" "?"space":String(char).toLowerCase();
     const preferred=/^[a-z]$/.test(value)?value:/[0-9]/.test(value)?"123":/[.,!?\n]/.test(value)?"return":"space";
     const key=keys.find(k=>k.dataset.auKey===preferred);
     if(key){key.classList.remove("au-key-pressed");void key.offsetWidth;key.classList.add("au-key-pressed");clearTimeout(key.ammarPressTimer);key.ammarPressTimer=setTimeout(()=>key.classList.remove("au-key-pressed"),105)}
+    const t=performance.now();if(t-lastChatKeySound>=72){lastChatKeySound=t;ammarKeySound()}
   }
   function playbackMarkup(g){
     const p=playbackState(state.thread,g.arr),done=p.count>=g.arr.length,next=g.arr[p.count],typing=!done&&!p.paused&&next?.direction==="me";
     const plus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>';
     const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>';
-    const controls='<div class="ammar-playback-controls"><span class="ammar-playback-label">'+(done?"Conversation complete":p.paused?"Paused":"Automatic chat")+'</span><button type="button" data-ammar="play-toggle" '+(done?'disabled':'')+'>'+(p.paused?"Resume":"Pause")+'</button><button type="button" data-ammar="play-restart">Replay</button><button type="button" data-ammar="play-skip" '+(done?'disabled':'')+'>Show all</button></div>';
+    const controls='<div class="ammar-playback-controls"><span class="ammar-playback-label">'+(done?"Conversation complete":p.paused?"Paused":"Automatic chat")+'</span><button type="button" data-ammar="play-toggle" '+(done?'disabled':'')+'>'+(p.paused?"Resume":"Pause")+'</button><button type="button" data-ammar="play-restart">Replay</button><button type="button" data-ammar="play-skip" '+(done?'disabled':'')+'>Show all</button><button type="button" data-ammar="chat-sound" aria-pressed="'+chatSoundEnabled+'">'+(chatSoundEnabled?"Sound on":"Sound off")+'</button></div>';
     return controls+'<div class="ammar-playback-composer'+(typing?' ammar-keyboard-visible':'')+'"><span class="ammar-auto-plus" aria-hidden="true">'+plus+'</span><div id="ammar-auto-typing" aria-live="off" data-placeholder="iMessage"></div><span class="ammar-auto-send" aria-hidden="true">'+arrow+'</span></div>'+(typing?ammarKeyboardMarkup():"");
   }
   function schedulePlayback(g){
@@ -262,7 +308,7 @@ function ammarKeyboardMarkup(){
     const m=g.arr[p.count],body=String(m.body||""),field=document.getElementById("ammar-auto-typing");
     const alive=()=>run===playbackRun&&state.screen==="app"&&state.app==="messages"&&state.view==="ammar-thread"&&state.thread===id;
     const later=(fn,ms)=>{playbackTimer=setTimeout(()=>{if(alive())fn()},ms)};
-    const reveal=()=>{if(!alive())return;p.count++;render()};
+    const reveal=()=>{if(!alive())return;p.count++;if(m.direction!=="me")ammarIncomingSound();render()};
     if(m.direction==="me"){
       let i=0;const chars=Array.from(body);
       if(field)field.textContent="";
@@ -520,6 +566,7 @@ function workspace(){
   document.addEventListener("click",async e=>{
     const el=e.target.closest("[data-ammar]");if(!el)return;
     const a=el.dataset.ammar;notice="";
+    if(a==="chat-sound"){toggleChatAudio(el);return}
     if(["play-toggle","play-restart","play-skip"].includes(a)){const c=playbackContext;if(!c||state.thread!==c.id)return;if(a==="play-toggle")c.p.paused=!c.p.paused;else if(a==="play-restart"){c.p.count=0;c.p.paused=false}else{c.p.count=c.items.length;c.p.paused=false}render();return}
     if(a==="quick-chat"&&work.active()){work.quick("messages","thread");return}
     else if(a==="quick-ig"&&work.active()){work.quick("instagram","account");return}
