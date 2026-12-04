@@ -222,13 +222,29 @@ function installMedia(ANON){
     if(convo){const el=$("chat-scroll");if(el)el.scrollTop=el.scrollHeight}
     else $("app-content").scrollTop=0;
   }
+  function galleryPhotos(items){return items.filter(r=>!r.kind||r.kind==="entry")}
+  function galleryAlbums(items){return items.filter(r=>r.kind==="album")}
+  function photosInAlbum(items,id){return galleryPhotos(items).filter(r=>Array.isArray(r.album_ids)&&r.album_ids.includes(id))}
   function photoMarkup(items){
+    const photos=galleryPhotos(items),albums=galleryAlbums(items);
+    const grid=list=>'<div class="ammar-photo-grid">'+list.map(r=>'<button type="button" data-ammar="gallery-detail" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" loading="lazy" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':E(r.title))+'</button>').join("")+'</div>'+(list.length?"":'<p class="fine-title ammar-empty">No photos yet.</p>');
+    const tabs='<nav class="ammar-gallery-tabs" aria-label="Photos navigation"><button type="button" data-ammar="gallery-library" class="'+(state.view!=="ammar-albums"&&state.view!=="ammar-album"?"active":"")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1.5"/></svg>Library</button><button type="button" data-ammar="gallery-albums" class="'+(state.view==="ammar-albums"||state.view==="ammar-album"?"active":"")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="16" height="14" rx="3"/><path d="M3 17V6a3 3 0 013-3h11"/></svg>Albums</button></nav>';
     if(state.view==="ammar-detail"){
-      const r=items.find(x=>x.id===state.note);if(!r){state.view=null;return photoMarkup(items)}
+      const r=photos.find(x=>x.id===state.note);if(!r){state.view=state.ammarAlbum?"ammar-album":null;return photoMarkup(items)}
       const url=mediaUrl(r.url);
-      return [pageHeader("Photos",r.title), (url?'<img class="ammar-photo-full" src="'+E(url)+'" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':"")+'<h2>'+E(r.title)+'</h2><p class="fine-title">'+E(r.subtitle)+'</p><div class="note-text">'+E(r.body)+'</div>'];
+      return [pageHeader(state.ammarAlbum?"Album":"Photos",r.title), (url?'<img class="ammar-photo-full" src="'+E(url)+'" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':"")+'<h2>'+E(r.title)+'</h2><p class="fine-title">'+E(r.subtitle)+'</p><div class="note-text">'+E(r.body)+'</div>'];
     }
-    return [pageHeader("Home","Photos"),'<div class="large-title">Photos</div><p class="smallcaps">Library · '+items.length+'</p><div class="ammar-photo-grid">'+items.map(r=>'<button type="button" data-ammar="detail" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" loading="lazy" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':E(r.title))+'</button>').join("")+'</div>'+(items.length?"":empty())];
+    if(state.view==="ammar-album"){
+      const album=albums.find(r=>r.id===state.ammarAlbum);
+      if(!album){state.ammarAlbum=null;state.view="ammar-albums";return photoMarkup(items)}
+      const list=photosInAlbum(items,album.id);
+      return [pageHeader("Albums",album.title),'<div class="ammar-gallery-content"><div class="large-title">'+E(album.title)+'</div><p class="smallcaps">'+list.length+' Photos</p>'+grid(list)+'</div>'+tabs];
+    }
+    if(state.view==="ammar-albums"){
+      const cards=albums.map(album=>{const list=photosInAlbum(items,album.id),cover=list.find(r=>mediaUrl(r.url));return '<button type="button" class="ammar-album-card" data-ammar="gallery-open-album" data-id="'+E(album.id)+'"><div class="ammar-album-cover">'+(cover?'<img src="'+E(mediaUrl(cover.url))+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>')+'</div><strong>'+E(album.title)+'</strong><small>'+list.length+'</small></button>'}).join("");
+      return [pageHeader("Home","Photos"),'<div class="ammar-gallery-content"><div class="large-title">Albums</div><p class="smallcaps">My Albums</p><div class="ammar-album-grid">'+cards+'</div>'+(albums.length?"":'<p class="fine-title ammar-empty">No albums yet.</p>')+'</div>'+tabs];
+    }
+    return [pageHeader("Home","Photos"),'<div class="ammar-gallery-content"><div class="large-title">Library</div><p class="smallcaps">'+photos.length+' Photos</p>'+grid(photos)+'</div>'+tabs];
   }
 
   // Scripted playback is independent of publication and never sends real messages.
@@ -468,18 +484,18 @@ function workspace(){
  const getParent=()=>allRows.find(r=>r.id===parent);
  const newDraft=(kind="entry")=>({app:selected,kind,parent_id:["message","post"].includes(kind)?parent:null,title:["message","post"].includes(kind)?getParent()?.title||"":"",subtitle:"",body:"",url:"",direction:"me",position:Math.max(-1,...(parent?children():rows()).map(r=>r.position))+1,published:false});
  function syncPhone(){if(state.screen==="app")render()}
- function openBulkPhotos(){
+ function openBulkPhotos(albumId=null){
   if(selected!=="photos"||!admin||saving||bulkBusy)return;
   const dialog=document.createElement("dialog");dialog.className="ammar-bulk-dialog";dialog.dataset.theme=darkMode?"dark":"light";
-  dialog.innerHTML='<div class="aw-bulk-head"><div><h2>Bulk Upload Photos</h2><p>Choose up to 30 images at once. Original proportions are preserved.</p></div><button type="button" class="aw-button" data-bulk="close" aria-label="Close">×</button></div><div class="aw-bulk-options"><label class="aw-button aw-bulk-picker">＋ Select photos<input type="file" accept="image/*" multiple hidden></label><label>Visibility <select name="visibility"><option value="draft">Save as drafts</option><option value="published">Publish all</option></select></label></div><p class="aw-bulk-hint" role="status">No photos selected.</p><div class="aw-bulk-list"></div><div class="aw-bulk-footer"><button type="button" class="aw-button" data-bulk="close">Done</button><button type="button" class="aw-primary" data-bulk="start" disabled>Upload photos</button></div>';
+  dialog.innerHTML='<div class="aw-bulk-head"><div><h2>Bulk Upload Photos</h2><p>Choose up to 30 images at once. Original proportions are preserved.</p></div><button type="button" class="aw-button" data-bulk="close" aria-label="Close">×</button></div><div class="aw-bulk-options"><label class="aw-button aw-bulk-picker">＋ Select photos<input type="file" accept="image/*" multiple hidden></label><label>Album <select name="album"><option value="">Library only</option>'+galleryAlbums(allRows).filter(r=>r.app==="photos").map(r=>'<option value="'+E(r.id)+'" '+(r.id===albumId?"selected":"")+'>'+E(r.title)+'</option>').join("")+'</select></label><label>Visibility <select name="visibility"><option value="draft">Save as drafts</option><option value="published">Publish all</option></select></label></div><p class="aw-bulk-hint" role="status">No photos selected.</p><div class="aw-bulk-list"></div><div class="aw-bulk-footer"><button type="button" class="aw-button" data-bulk="close">Done</button><button type="button" class="aw-primary" data-bulk="start" disabled>Upload photos</button></div>';
   document.body.append(dialog);
-  const picker=dialog.querySelector('input[type="file"]'),visibility=dialog.querySelector('[name="visibility"]'),list=dialog.querySelector(".aw-bulk-list"),hint=dialog.querySelector(".aw-bulk-hint"),start=dialog.querySelector('[data-bulk="start"]');
+  const picker=dialog.querySelector('input[type="file"]'),visibility=dialog.querySelector('[name="visibility"]'),albumChoice=dialog.querySelector('[name="album"]'),list=dialog.querySelector(".aw-bulk-list"),hint=dialog.querySelector(".aw-bulk-hint"),start=dialog.querySelector('[data-bulk="start"]');
   let items=[],running=false,started=false;
   function refresh(){
    const done=items.filter(x=>x.status==="saved").length,failed=items.filter(x=>x.status==="failed").length;
    list.innerHTML=items.map(x=>'<div class="aw-bulk-row"><img src="'+E(x.preview)+'" alt=""><div><strong>'+E(x.file.name)+'</strong><small>'+E(x.status==="saved"?"Saved":x.status==="failed"?"Failed: "+x.error:x.status==="uploading"?"Uploading…":"Ready")+'</small></div>'+(!started?'<button type="button" class="aw-button" data-bulk="remove" data-id="'+x.id+'" aria-label="Remove photo">×</button>':"")+'</div>').join("");
    hint.textContent=items.length?done+" of "+items.length+" saved"+(failed?" · "+failed+" failed":"")+(running?" · Uploading…":""):"No photos selected.";
-   picker.disabled=running||started;visibility.disabled=running||started;start.disabled=running||!items.some(x=>x.status==="ready"||x.status==="failed");
+   picker.disabled=running||started;visibility.disabled=running||started;albumChoice.disabled=running||started;start.disabled=running||!items.some(x=>x.status==="ready"||x.status==="failed");
    start.textContent=running?"Uploading…":failed?"Retry failed photos":"Upload "+(items.length||"")+" photos";
    for(const b of dialog.querySelectorAll('[data-bulk="close"]'))b.disabled=running;
   }
@@ -506,7 +522,7 @@ function workspace(){
    if(!started){
     if(visibility.value==="published"&&!confirm("Publish all selected photos for visitors?"))return;
     const first=Math.max(-1,...allRows.filter(r=>r.app==="photos").map(r=>Number(r.position)||0))+1;
-    for(const [i,x] of items.entries()){x.position=first+i;x.published=visibility.value==="published"}
+    for(const [i,x] of items.entries()){x.position=first+i;x.published=visibility.value==="published";x.albumIds=albumChoice.value?[albumChoice.value]:[]}
     started=true;
    }
    running=true;bulkBusy=true;saving=true;refresh();
@@ -517,7 +533,7 @@ function workspace(){
      try{
       if(!admin||!session)throw Error("Sign in again.");
       if(!x.url)x.url=await media.uploadOriginal(x.file);
-      const row={id:x.id,app:"photos",kind:"entry",parent_id:null,title:x.file.name.replace(/\.[^.]+$/,"").trim().slice(0,250)||"Photo",subtitle:"",body:"",url:x.url,direction:"me",position:x.position,published:x.published,updated_at:new Date().toISOString()};
+      const row={id:x.id,app:"photos",kind:"entry",parent_id:null,title:x.file.name.replace(/\.[^.]+$/,"").trim().slice(0,250)||"Photo",subtitle:"",body:"",url:x.url,direction:"me",position:x.position,published:x.published,album_ids:x.albumIds||[],updated_at:new Date().toISOString()};
       const result=await req(base+"?on_conflict=id",{method:"POST",body:row,prefer:"resolution=merge-duplicates,return=representation"});
       const saved=result?.find(r=>r.id===x.id);if(!saved)throw Error("Save denied.");
       if(!admin)throw Error("Session ended.");
@@ -529,6 +545,54 @@ function workspace(){
    try{await Promise.all([worker(),worker()]);if(admin){preview=true;show();syncPhone();if(items.some(x=>x.status==="saved"&&x.published))void media.hydrate(publicRows).then(()=>syncPhone()).catch(()=>{})}}finally{running=false;bulkBusy=false;saving=false;refresh()}
   });
   dialog.showModal();refresh();
+ }
+ let gallerySection="library",galleryAlbum=null;
+ function galleryWorkspace(){
+  const photos=galleryPhotos(rows()),albums=galleryAlbums(rows()),album=albums.find(r=>r.id===galleryAlbum),list=album?photosInAlbum(rows(),album.id):photos;
+  const tabs='<div class="aw-gallery-tabs">'+A("gallery-library","Library · "+photos.length,gallerySection==="library"?'aria-pressed="true"':"")+A("gallery-albums","Albums · "+albums.length,gallerySection==="albums"?'aria-pressed="true"':"")+'</div>';
+  const heading='<div class="aw-section-head"><h2>'+E(album?album.title:gallerySection==="albums"?"My Albums":"Photos")+'</h2><div class="aw-gallery-actions">'+(album?A("gallery-albums","Back to albums")+A("edit-album","Manage album",'data-id="'+E(album.id)+'"')+A("bulk-photos","＋ Bulk upload"):gallerySection==="albums"?A("new-album","＋ New album"):A("new","＋ Add photo")+A("bulk-photos","＋ Bulk upload")+A("new-album","＋ New album"))+'</div></div>';
+  if(gallerySection==="albums"&&!album)return tabs+heading+'<div class="aw-gallery-album-grid">'+albums.map(r=>{const members=photosInAlbum(rows(),r.id),cover=members.find(x=>mediaUrl(x.url));return '<button type="button" class="aw-gallery-album" data-aw="open-album" '+attrs(r)+'><div class="aw-gallery-cover">'+(cover?'<img src="'+E(mediaUrl(cover.url))+'" alt="">':'<span>▧</span>')+'</div><strong>'+E(r.title)+'</strong><small>'+members.length+' photos · '+(r.published?"Published":"Draft")+'</small></button>'}).join("")+'</div>'+(albums.length?"":'<p class="aw-muted">Create your first album and organize photos without duplicating files.</p>');
+  return tabs+heading+'<div class="aw-list">'+list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row">'+img(r)+'<span><strong>'+E(r.title)+'</strong><small>'+E(albums.filter(a=>r.album_ids?.includes(a.id)).map(a=>a.title).join(", ")||r.subtitle||"Library")+'</small></span>'+mark(r)+'</button>').join("")+'</div>'+(list.length?"":'<p class="aw-muted">No photos in this collection yet.</p>');
+ }
+ function openAlbumEditor(id){
+  const existing=galleryAlbums(rows()).find(r=>r.id===id),photos=galleryPhotos(rows()),chosen=new Set(existing?photosInAlbum(rows(),existing.id).map(r=>r.id):[]);
+  const dialog=document.createElement("dialog");dialog.className="ammar-bulk-dialog ammar-album-dialog";dialog.dataset.theme=darkMode?"dark":"light";
+  dialog.innerHTML='<form class="aw-album-form"><div class="aw-bulk-head"><div><h2>'+E(existing?"Manage album":"New album")+'</h2><p>Choose photos from your Library. A photo can belong to multiple albums.</p></div><button type="button" data-album="close" aria-label="Close">×</button></div><label>Album name<input name="title" maxlength="250" required value="'+E(existing?.title||"")+'" placeholder="Our memories"></label><label class="aw-album-publish"><input type="checkbox" name="published" '+(existing?.published?"checked":"")+'> Publish album for visitors</label><p class="aw-bulk-hint">Only published photos appear to visitors. Adding a draft photo does not publish it.</p><div class="aw-album-select-head"><strong class="aw-album-count"></strong><button type="button" data-album="select-all">Select all</button><button type="button" data-album="clear-all">Clear</button></div><div class="aw-album-select-grid">'+photos.map(r=>'<label class="aw-album-choice">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" loading="lazy">':'<span class="aw-album-placeholder">▧</span>')+'<input type="checkbox" name="photo" value="'+E(r.id)+'" '+(chosen.has(r.id)?"checked":"")+'><span>'+E(r.title)+'</span><small>'+ (r.published?"Published":"Draft")+'</small></label>').join("")+'</div><p class="aw-album-status" role="status"></p><div class="aw-bulk-footer">'+(existing?'<button type="button" data-album="delete">Delete album</button>':"")+'<button type="button" data-album="close">Cancel</button><button type="submit" class="aw-primary">Save album</button></div></form>';
+  document.body.append(dialog);
+  const form=dialog.querySelector("form"),status=dialog.querySelector(".aw-album-status");let running=false,albumId=existing?.id||crypto.randomUUID();
+  const count=()=>{dialog.querySelector(".aw-album-count").textContent=form.querySelectorAll('[name="photo"]:checked').length+" selected"};
+  const close=()=>{if(!running){dialog.close();dialog.remove()}};
+  function busy(v){running=v;bulkBusy=v;saving=v;for(const el of form.elements)el.disabled=v}
+  function openSavedAlbum(id){gallerySection="albums";galleryAlbum=id;preview=true;openApp("photos");state.view=id?"ammar-album":"ammar-albums";state.ammarAlbum=id;show();syncPhone()}
+  dialog.addEventListener("change",count);
+  dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
+  dialog.addEventListener("keydown",e=>e.stopPropagation());
+  dialog.addEventListener("click",async e=>{
+   const btn=e.target.closest("[data-album]");if(!btn||running)return;const action=btn.dataset.album;
+   if(action==="close"){close();return}
+   if(action==="select-all"||action==="clear-all"){for(const c of form.querySelectorAll('[name="photo"]'))c.checked=action==="select-all";count();return}
+   if(action==="delete"&&existing&&confirm("Delete this album? All photos will remain in Library.")){
+    busy(true);status.textContent="Deleting album…";
+    try{const result=await req(base+"?id=eq."+encodeURIComponent(existing.id)+"&app=eq.photos&kind=eq.album",{method:"DELETE",prefer:"return=representation"});if(!result?.length)throw Error("Delete denied.");await loadAdmin();await loadPublic();busy(false);close();openSavedAlbum(null)}catch(err){status.textContent=err.message;busy(false)}
+   }
+  });
+  form.addEventListener("submit",async e=>{
+   e.preventDefault();if(running||!admin||!session)return;const fd=new FormData(form),title=String(fd.get("title")||"").trim(),published=fd.has("published"),ids=fd.getAll("photo");
+   if(!title){status.textContent="Enter an album name.";return}
+   if(published&&!existing?.published&&!confirm("Publish this album? Only published photos will be visible."))return;
+   busy(true);status.textContent="Saving album…";
+   try{
+    const row={id:albumId,app:"photos",kind:"album",parent_id:null,title,subtitle:"",body:"",url:"",direction:"me",published,position:existing?.position??Math.max(-1,...galleryAlbums(rows()).map(r=>r.position))+1,updated_at:new Date().toISOString()};
+    const result=await req(base+"?on_conflict=id",{method:"POST",body:row,prefer:"resolution=merge-duplicates,return=representation"});
+    const saved=result?.find(r=>r.id===albumId);if(!saved)throw Error("Save denied.");
+    allRows=mergeSaved(allRows,saved);publicRows=mergeSaved(publicRows,saved,published);
+    const changed=await req("/rest/v1/rpc/ammar_set_album_photos",{method:"POST",body:{p_album:albumId,p_photos:ids}});
+    if(!Array.isArray(changed))throw Error("Could not save photo selection.");
+    for(const photo of changed){allRows=mergeSaved(allRows,photo);publicRows=mergeSaved(publicRows,photo,!!photo.published)}
+    busy(false);close();openSavedAlbum(albumId);
+   }catch(err){status.textContent=err.message;busy(false)}
+  });
+  dialog.showModal();count();
  }
 
  function show(){
@@ -547,7 +611,7 @@ function workspace(){
    textfield("body",kind==="account"?"Bio":msg?"Message":post?"Caption":kind==="thread"?"About contact":"Content",d.body)+
    field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+
    (kind==="thread"?'<label>Chat playback<select name="playback_mode"><option value="manual" '+(d.playback_mode!=="automatic"?"selected":"")+'>Manual chat · show all messages</option><option value="automatic" '+(d.playback_mode==="automatic"?"selected":"")+'>Automatic chat · animated conversation</option></select></label>':"")+field("position","Display order",d.position,"number",true)+(msg||kind==="thread"?'<small class="aw-muted">Publishing is managed from the conversation. Edits keep the current visibility.</small>':'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small>')+'<button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
-  }else if(isSpecial()){
+  }else if(selected==="photos"){html=galleryWorkspace()}else if(isSpecial()){
    const p=getParent();
    if(p){
     const list=children();
@@ -615,7 +679,11 @@ function workspace(){
    try{await req(base+"?id=eq."+encodeURIComponent(q.row.id)+"&kind=eq.message",{method:"DELETE",prefer:"return=representation"});pendingSends.delete(q.row.id);const values=rememberComposer();refreshChat(values)}catch(err){q.status="failed";q.error=err.message;updatePendingRow(q.row.id)}return;
   }
   if(pendingSends.size){const node=panel.querySelector(".aw-send-status");if(node){node.textContent="Finish saving or retry failed messages before changing chat settings.";node.classList.add("aw-send-error")}return}
-  if(a==="bulk-photos"){openBulkPhotos();return}
+  if(a==="bulk-photos"){openBulkPhotos(galleryAlbum);return}
+  if(a==="new-album"||a==="edit-album"){openAlbumEditor(a==="edit-album"?b.dataset.id:null);return}
+  if(["gallery-library","gallery-albums","open-album"].includes(a)){
+   gallerySection=a==="gallery-library"?"library":"albums";galleryAlbum=a==="open-album"?b.dataset.id:null;preview=true;openApp("photos");state.ammarAlbum=galleryAlbum;state.view=galleryAlbum?"ammar-album":gallerySection==="albums"?"ammar-albums":null;show();syncPhone();return
+  }
   if(a==="toggle-playback"||a==="preview-playback"){
    const p=getParent();if(selected!=="messages"||!p)return;const values=rememberComposer();
    if(a==="toggle-playback"){saving=true;b.disabled=true;try{const result=await req(base+"?id=eq."+encodeURIComponent(p.id)+"&kind=eq.thread",{method:"PATCH",body:{playback_mode:p.playback_mode==="automatic"?"manual":"automatic",updated_at:new Date().toISOString()},prefer:"return=representation"});if(!result?.length)throw Error("Save denied.");await loadAdmin();await loadPublic()}catch(err){error=err.message}finally{saving=false;b.disabled=false}}
@@ -650,10 +718,10 @@ function workspace(){
   if(appearancePreview){appearancePreview=null;applyAppearance()}
   if(a==="logout"){preview=false;selected=null;parent=null;draft=null;await signOut();show();return}
   if(a==="home"){selected=null;parent=null;draft=null}
-  if(a==="app"){selected=b.dataset.appId;parent=null;draft=null;openApp(selected)}
+  if(a==="app"){selected=b.dataset.appId;parent=null;draft=null;gallerySection="library";galleryAlbum=null;openApp(selected);if(selected==="photos")state.ammarAlbum=null}
   if(a==="root"){parent=null;draft=null;openApp(selected)}
   if(a==="parent"){parent=b.dataset.id;draft=null;openApp(selected);if(selected==="messages"){preview=true;state.thread=parent;state.view="ammar-thread";render()}else if(selected==="instagram"){state.note=parent;state.view="ammar-ig-profile";render()}}
-  if(a==="new")draft=newDraft();
+  if(a==="new"){draft=newDraft();if(selected==="photos"&&galleryAlbum)draft.album_ids=[galleryAlbum]}
   if(a==="new-root")draft=newDraft(selected==="messages"?"thread":"account");
   if(a==="new-post")draft=newDraft("post");
   if(a==="parent-edit")draft={...getParent()};
@@ -711,6 +779,11 @@ function workspace(){
   };
   back=function(){
     stopPlayback();
+    if(state.app==="photos"){
+     if(state.view==="ammar-detail"){state.view=state.ammarAlbum?"ammar-album":null;state.note=null;return render()}
+     if(state.view==="ammar-album"){state.ammarAlbum=null;state.view="ammar-albums";return render()}
+     if(state.view==="ammar-albums"){state.view=null;state.ammarAlbum=null;return goHome()}
+    }
     if(state.view==="ammar-edit"){editing=null;state.view="ammar-admin";notice="";return render()}
     if(["ammar-login","ammar-admin","ammar-thread","ammar-detail","ammar-ig-profile"].includes(state.view)){state.view=null;state.note=null;state.thread=null;notice="";return render()}
     return origBack();
@@ -730,6 +803,10 @@ function workspace(){
     else if(a==="quick-ig"&&work.active()){work.quick("instagram","account");return}
     else if(a==="ig-profile"){state.note=el.dataset.id;state.view="ammar-ig-profile"}
     else if(a==="ig-home"){state.note=null;state.view=null}
+    else if(a==="gallery-library"){state.ammarAlbum=null;state.view=null;state.note=null}
+    else if(a==="gallery-albums"){state.ammarAlbum=null;state.view="ammar-albums";state.note=null}
+    else if(a==="gallery-open-album"){state.ammarAlbum=el.dataset.id;state.view="ammar-album";state.note=null}
+    else if(a==="gallery-detail"){if(state.view!=="ammar-album")state.ammarAlbum=null;state.note=el.dataset.id;state.view="ammar-detail"}
     else if(a==="detail"){state.note=el.dataset.id;state.view="ammar-detail"}
     else if(a==="thread"){state.thread=el.dataset.name;state.view="ammar-thread"}
     else if(a==="login"){state.view="ammar-login"}
