@@ -44,16 +44,29 @@
     }
     return [pageHeader("Home","Photos"),'<div class="large-title">Photos</div><p class="smallcaps">Library · '+items.length+'</p><div class="ammar-photo-grid">'+items.map(r=>'<button type="button" data-ammar="detail" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+'">'+(safeUrl(r.url)?'<img src="'+E(safeUrl(r.url))+'" loading="lazy" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':E(r.title))+'</button>').join("")+'</div>'+(items.length?"":empty())];
   }
-  function messages(items){
-    const groups=new Map();
-    for(const r of items){if(!groups.has(r.title))groups.set(r.title,[]);groups.get(r.title).push(r)}
-    if(state.view==="ammar-thread"){
-      const name=state.thread, arr=groups.get(name)||[];
-      return ['<button class="plain-btn" data-action="back">‹ Messages</button><div class="convo-head"><div class="mini-avatar">'+E(name.slice(0,2).toUpperCase())+'</div><div class="contact-name">'+E(name)+'</div></div><span style="width:75px"></span>',
-        '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+arr.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+E(r.body)+'</div></div>').join("")+'</div><div class="convo-local">Read-only conversation</div></div>',true];
-    }
-    return [pageHeader("Home","Messages"),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([name,arr])=>{const r=arr[arr.length-1];return '<button class="thread" data-ammar="thread" data-name="'+E(name)+'"><span class="avatar">'+E(name.slice(0,2).toUpperCase())+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(name)+'</span><span class="thread-date">'+E(r.subtitle)+'</span></span><span class="thread-preview">'+E(r.body)+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(items.length?"":empty())];
-  }
+function messages(items){
+ const groups=new Map();
+ const avatar=(r,name)=>safeUrl(r?.url)?'<img class="ammar-contact-avatar" src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':E(name.slice(0,2).toUpperCase());
+ for(const r of items.filter(r=>r.kind==="thread"))groups.set(r.id,{name:r.title,profile:r,arr:[]});
+ for(const r of items){if(r.kind==="message"){groups.get(r.parent_id)?.arr.push(r)}else if(!r.kind||r.kind==="entry"){if(!groups.has(r.title))groups.set(r.title,{name:r.title,arr:[]});groups.get(r.title).arr.push(r)}}
+ if(state.view==="ammar-thread"){
+  const g=groups.get(state.thread);
+  if(!g){state.view=null;return messages(items)}
+  return ['<button class="plain-btn" data-action="back">‹ Messages</button><div class="convo-head"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><div class="contact-name">'+E(g.name)+'</div></div><span style="width:75px"></span>',
+  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+g.arr.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(safeUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(safeUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+'</div><div class="convo-local">Read-only conversation</div></div>',true];
+ }
+ return [pageHeader("Home","Messages"),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
+}
+function instagram(items){
+ const accounts=items.filter(r=>r.kind==="account"),posts=items.filter(r=>r.kind==="post"&&accounts.some(a=>a.id===r.parent_id));
+ const avatar=a=>safeUrl(a?.url)?'<img class="ammar-ig-avatar" src="'+E(safeUrl(a.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="ammar-ig-avatar ammar-ig-initial">'+E((a?.title||"?").slice(0,2).toUpperCase())+'</span>';
+ const profile=state.view==="ammar-ig-profile"?accounts.find(a=>a.id===state.note):null;
+ const list=profile?posts.filter(p=>p.parent_id===profile.id):posts;
+ const header=pageHeader("Home","Instagram");
+ const profileHtml=profile?'<div class="ammar-ig-profile">'+avatar(profile)+'<div><strong>'+E(profile.title)+'</strong><p>'+E(profile.subtitle)+'</p><p>'+E(profile.body)+'</p><small>'+list.length+' posts</small></div></div>':'<div class="ammar-ig-accounts">'+accounts.map(a=>'<button data-ammar="ig-profile" data-id="'+E(a.id)+'">'+avatar(a)+'<small>'+E(a.title)+'</small></button>').join("")+'</div>';
+ const feed=list.map(p=>{const a=accounts.find(a=>a.id===p.parent_id);return '<article class="ammar-ig-post"><button class="ammar-ig-author" data-ammar="ig-profile" data-id="'+E(a.id)+'">'+avatar(a)+'<strong>'+E(a.title)+'</strong><span>···</span></button>'+(safeUrl(p.url)?'<img class="ammar-ig-image" src="'+E(safeUrl(p.url))+'" alt="Post by '+E(a.title)+'" referrerpolicy="no-referrer">':"")+'<div class="ammar-ig-actions" aria-hidden="true">♡　♧　➤ <span>♧</span></div><p><strong>'+E(a.title)+'</strong> '+E(p.body)+'</p><small>'+E(p.subtitle)+'</small></article>'}).join("");
+ return [header,'<div class="ammar-ig-feed">'+(profile?'<button class="plain-btn" data-ammar="ig-home">‹ Feed</button>':'<div class="ammar-ig-wordmark">Instagram</div>')+profileHtml+feed+(list.length?"":empty())+'</div>'];
+}
   function entryList(app,items){
     const title=titles[app];
     if(state.view==="ammar-detail"){
@@ -158,7 +171,7 @@ function workspace(){
   if(a==="home"){selected=null;parent=null;draft=null}
   if(a==="app"){selected=b.dataset.appId;parent=null;draft=null;openApp(selected)}
   if(a==="root"){parent=null;draft=null;openApp(selected)}
-  if(a==="parent"){parent=b.dataset.id;draft=null;openApp(selected);if(selected==="messages"){state.thread=parent;state.view="ammar-thread";render()}}
+  if(a==="parent"){parent=b.dataset.id;draft=null;openApp(selected);if(selected==="messages"){state.thread=parent;state.view="ammar-thread";render()}else if(selected==="instagram"){state.note=parent;state.view="ammar-ig-profile";render()}}
   if(a==="new")draft=newDraft();
   if(a==="new-root")draft=newDraft(selected==="messages"?"thread":"account");
   if(a==="new-post")draft=newDraft("post");
@@ -187,16 +200,15 @@ function workspace(){
 }
   const work=workspace();
   render=function(){
-    work.show();
     if(state.screen!=="app")return;
     if(state.app==="calculator"){origRender();return}
     const rows=displayRows(state.app);
-    const result=state.app==="settings"?settings():state.app==="messages"?messages(rows):state.app==="photos"?photoMarkup(rows):entryList(state.app,rows);
+    const result=state.app==="settings"?settings():state.app==="messages"?messages(rows):state.app==="photos"?photoMarkup(rows):state.app==="instagram"?instagram(rows):entryList(state.app,rows);
     frame(...result);
   };
   back=function(){
     if(state.view==="ammar-edit"){editing=null;state.view="ammar-admin";notice="";return render()}
-    if(["ammar-login","ammar-admin","ammar-thread","ammar-detail"].includes(state.view)){state.view=null;state.note=null;state.thread=null;notice="";return render()}
+    if(["ammar-login","ammar-admin","ammar-thread","ammar-detail","ammar-ig-profile"].includes(state.view)){state.view=null;state.note=null;state.thread=null;notice="";return render()}
     return origBack();
   };
   async function signOut(){
@@ -207,7 +219,9 @@ function workspace(){
   document.addEventListener("click",async e=>{
     const el=e.target.closest("[data-ammar]");if(!el)return;
     const a=el.dataset.ammar;notice="";
-    if(a==="detail"){state.note=el.dataset.id;state.view="ammar-detail"}
+    if(a==="ig-profile"){state.note=el.dataset.id;state.view="ammar-ig-profile"}
+    else if(a==="ig-home"){state.note=null;state.view=null}
+    else if(a==="detail"){state.note=el.dataset.id;state.view="ammar-detail"}
     else if(a==="thread"){state.thread=el.dataset.name;state.view="ammar-thread"}
     else if(a==="login"){state.view="ammar-login"}
     else if(a==="admin"&&admin){state.view=work.active()?null:"ammar-admin";try{await loadAdmin();work.show()}catch(err){notice=err.message}}
@@ -240,7 +254,7 @@ function workspace(){
         if(!result?.length)throw Error("Save denied.");
         adminApp=payload.app;editing=null;await loadAdmin();await loadPublic();state.view="ammar-admin";notice="Saved to Supabase.";
       }
-    }catch(err){notice=err.message;if(form.id==="ammar-login"){session=null;admin=false;state.view="ammar-login"}const old=form.querySelector(".ammar-status");if(old)old.remove();const p=document.createElement("p");p.className="ammar-status";p.setAttribute("role","status");p.textContent=notice;form.append(p);if(form.isConnected)return;}
+    }catch(err){notice=err.message;if(form.id==="ammar-login"){session=null;admin=false;work.reset();state.view="ammar-login"}const old=form.querySelector(".ammar-status");if(old)old.remove();const p=document.createElement("p");p.className="ammar-status";p.setAttribute("role","status");p.textContent=notice;form.append(p);if(form.isConnected)return;}
     finally{busy=false;if(submit)submit.disabled=false}
     render();
   });
