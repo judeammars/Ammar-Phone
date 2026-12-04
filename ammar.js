@@ -98,6 +98,7 @@ function installMedia(ANON){
    canvas.addEventListener("pointermove",e=>{if(!drag)return;const g=dims(canvas.width,canvas.height),r=canvas.getBoundingClientRect();const dx=(e.clientX-drag.x)*canvas.width/r.width,dy=(e.clientY-drag.y)*canvas.height/r.height;drag={x:e.clientX,y:e.clientY};if(g.iw>canvas.width+.1)x=clamp(x+2*dx/(g.iw-canvas.width),-1,1);if(g.ih>canvas.height+.1)y=clamp(y+2*dy/(g.ih-canvas.height),-1,1);renderCrop()});
    for(const evt of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(evt,()=>{drag=null});
    d.addEventListener("cancel",e=>{e.preventDefault();if(!d.dataset.busy)finish(null)});
+   d.addEventListener("keydown",e=>e.stopPropagation());
    d.addEventListener("click",async e=>{const b=e.target.closest("[data-ac]");if(!b||d.dataset.busy)return;const a=b.dataset.ac;if(a==="cancel")return finish(null);if(a==="reset")return reset();if(a!=="save")return;d.dataset.busy="1";b.disabled=true;status.textContent="Preparing image…";try{
     const out=document.createElement("canvas"),max=kind==="avatar"?640:kind==="wallpaper"?1920:1600;out.width=ratio>=1?max:Math.max(1,Math.round(max*ratio));out.height=ratio>=1?Math.max(1,Math.round(max/ratio)):max;draw(out,out.getContext("2d"));let blob;for(const q of [.9,.82,.7,.55]){blob=await new Promise(r=>out.toBlob(r,"image/jpeg",q));if(blob&&blob.size<=3*1024*1024)break}if(!blob||blob.size>3*1024*1024)throw Error("Cropped image is too large.");status.textContent="Uploading to private storage…";const value=await upload(blob);finish(value);
    }catch(err){status.textContent=err.message;delete d.dataset.busy;b.disabled=false}});
@@ -252,7 +253,7 @@ function workspace(){
   }
   panel.innerHTML=head+(error?'<p class="aw-error" role="status">'+E(error)+'</p>':"")+'<div class="aw-content">'+html+'</div>';
   const form=panel.querySelector("#aw-appearance,#aw-entry,#aw-compose");
-  if(form){if(form.id==="aw-appearance"){media.attach(form,form.elements.lock,"wallpaper");media.attach(form,form.elements.home,"wallpaper")}else if(form.id==="aw-compose"){media.attach(form,form.elements.url,"gallery")}else if(draft){const kind=draft.kind;const cropKind=["thread","account"].includes(kind)||selected==="about"?"avatar":kind==="post"?"post":kind==="message"||selected==="photos"?"gallery":null;if(cropKind)media.attach(form,form.elements.url,cropKind)}}
+  if(form){if(form.id==="aw-appearance"){media.attach(form,form.elements.lock,"wallpaper");media.attach(form,form.elements.home,"wallpaper")}else if(form.id==="aw-compose"){media.attach(form,form.elements.url,"gallery")}else if(draft){const kind=draft.kind;const cropKind=["thread","account"].includes(kind)||selected==="about"?"avatar":kind==="post"?"post":kind==="message"||selected==="photos"||selected==="messages"||selected==="instagram"?"gallery":null;if(cropKind)media.attach(form,form.elements.url,cropKind)}}
 
  }
  async function persist(d){
