@@ -94,3 +94,21 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #ammar-workspace .aw-bubble.me:has(+ .aw-bubble.me)::after,
 #ammar-workspace .aw-bubble.them:has(+ .aw-bubble.them)::before,
 #ammar-workspace .aw-bubble.them:has(+ .aw-bubble.them)::after{display:none}
+
+
+/* Conversation-wide publishing and inline deletion, retaining compact iMessage clusters. */
+#ammar-workspace .aw-chat-publish{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px;margin:12px 0;background:#1c1c1e;border:1px solid #303034;border-radius:14px}
+#ammar-workspace .aw-chat-publish>div:first-child{display:grid;gap:5px}
+#ammar-workspace .aw-chat-publish small{font-size:12px;color:#a1a1aa}
+#ammar-workspace .aw-chat-publish-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ammar-workspace .aw-msg-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:0 4px}
+#ammar-workspace .aw-msg-row.me{flex-direction:row-reverse}
+#ammar-workspace .aw-msg-row + .aw-msg-row{margin-top:10px}
+#ammar-workspace .aw-msg-row.me + .aw-msg-row.me,#ammar-workspace .aw-msg-row.them + .aw-msg-row.them{margin-top:2px}
+#ammar-workspace .aw-msg-row .aw-bubble{max-width:78%;min-width:0}
+#ammar-workspace .aw-msg-row.me:has(+ .aw-msg-row.me) .aw-bubble::before,#ammar-workspace .aw-msg-row.me:has(+ .aw-msg-row.me) .aw-bubble::after,#ammar-workspace .aw-msg-row.them:has(+ .aw-msg-row.them) .aw-bubble::before,#ammar-workspace .aw-msg-row.them:has(+ .aw-msg-row.them) .aw-bubble::after{display:none}
+#ammar-workspace .aw-msg-delete{border:1px solid #5555;background:transparent;color:#a1a1aa;border-radius:50%;font-size:18px;line-height:1;width:27px;height:27px;flex:none;cursor:pointer}
+#ammar-workspace .aw-msg-delete:hover,#ammar-workspace .aw-msg-delete:focus-visible{background:#ff453a20;color:#ff6961;border-color:#ff453a66}
+#ammar-workspace[data-theme="light"] .aw-chat-publish{background:#fff;border-color:var(--aw-line);color:var(--aw-text)}
+#ammar-workspace[data-theme="light"] .aw-chat-publish small,#ammar-workspace[data-theme="light"] .aw-msg-delete{color:#63636e}
+#ammar-workspace[data-theme="light"] .aw-msg-delete:hover{color:#b4232a}
