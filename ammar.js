@@ -105,7 +105,7 @@
     p.classList.toggle("dark-ui",state.screen==="app"&&darkMode);
     p.classList.toggle("ammar-light-ui",state.screen==="app"&&!darkMode);
   }
-  layer=function(which){originalLayer(which);applyAppearance()};
+  layer=function(which){if(which!=="app")stopPlayback();originalLayer(which);applyAppearance()};
   function appearanceForm(a){
     return '<div class="aw-section-head"><h2>Wallpaper & Appearance</h2></div><p class="aw-muted">Customize the phone for everyone. Preview changes before saving.</p><form id="aw-appearance" class="ammar-form aw-form"><div class="aw-theme-options">'+["light","dark"].map(t=>'<label class="aw-theme-choice"><input type="radio" name="theme" value="'+t+'" '+(a.theme===t?"checked":"")+'><span class="aw-theme-sample '+t+'"><i></i><i></i><i></i></span><strong>'+ (t==="light"?"Light":"Dark")+'</strong></label>').join("")+'</div><label>Lock Screen wallpaper URL<input name="lock" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.lock)+'"></label><button type="button" class="aw-button" data-aw="preview-lock">Preview Lock Screen</button><label>Home Screen wallpaper URL<input name="home" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.home)+'"></label><button type="button" class="aw-button" data-aw="preview-home">Preview Home Screen</button><button type="button" class="aw-button" data-aw="copy-wallpaper">Use lock wallpaper for Home Screen</button><button type="button" class="aw-button" data-aw="reset-appearance">Restore original wallpaper & dark theme</button><p class="aw-muted">Empty URLs restore the original wallpaper. Saved settings are public.</p><button class="aw-primary" type="submit">Save appearance</button></form>';
   }
@@ -226,9 +226,32 @@ function installMedia(ANON){
     if(!p||p.signature!==signature){p={signature,count:0,paused:false};playedChats.set(key,p)}
     return p;
   }
+function ammarKeyboardMarkup(){
+
+ const key=(char,label=char,extra='')=>{const iconKey=char==='shift'||char==='delete';const aria=iconKey?char:char==='globe'?'Language':char==='space'?'Space':char==='return'?'Return':label;return '<button type="button" tabindex="-1" class="au-key '+extra+'" data-au-key="'+E(char)+'" aria-label="'+E(aria)+'">'+(iconKey?label:E(label))+'</button>'};
+ const row=(letters,extra='')=>'<div class="au-key-row '+extra+'">'+Array.from(letters).map(char=>key(char,char)).join('')+'</div>';
+ const shift='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 1.8 13h5.6v8h9.2v-8h5.6L12 2z"/></svg>';
+ const del='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H22v16H9L1 12 9 4z"/><path d="m12 9 6 6m0-6-6 6"/></svg>';
+ return '<div class="au-visual-keyboard" id="au-visual-keyboard" aria-label="Simulated iPhone keyboard">'+
+  row('qwertyuiop')+row('asdfghjkl','au-middle-row')+
+  '<div class="au-key-row au-key-row-third">'+key('shift',shift,'au-key-modifier')+Array.from('zxcvbnm').map(char=>key(char,char)).join('')+key('delete',del,'au-key-modifier')+'</div>'+
+  '<div class="au-key-row au-key-row-bottom">'+key('123','123','au-key-modifier au-key-numbers')+key('globe','◎','au-key-modifier au-key-globe')+key('space','space','au-key-space')+key('return','return','au-key-modifier au-key-return')+'</div>'+
+  '<div class="au-keyboard-footer"><span></span></div></div>';
+}
+
+  function ammarKeyFeedback(char){
+    const keys=Array.from(document.querySelectorAll("#au-visual-keyboard [data-au-key]"));
+    const value=char===" "?"space":String(char).toLowerCase();
+    const preferred=/^[a-z]$/.test(value)?value:/[0-9]/.test(value)?"123":/[.,!?\n]/.test(value)?"return":"space";
+    const key=keys.find(k=>k.dataset.auKey===preferred);
+    if(key){key.classList.remove("au-key-pressed");void key.offsetWidth;key.classList.add("au-key-pressed");clearTimeout(key.ammarPressTimer);key.ammarPressTimer=setTimeout(()=>key.classList.remove("au-key-pressed"),105)}
+  }
   function playbackMarkup(g){
-    const p=playbackState(state.thread,g.arr),done=p.count>=g.arr.length;
-    return '<div class="ammar-playback-controls"><span class="ammar-playback-label">'+(done?"Conversation complete":p.paused?"Paused":"Automatic chat")+'</span><button type="button" data-ammar="play-toggle" '+(done?'disabled':'')+'>'+(p.paused?"Resume":"Pause")+'</button><button type="button" data-ammar="play-restart">Replay</button><button type="button" data-ammar="play-skip" '+(done?'disabled':'')+'>Show all</button></div>'+(done?'':'<div class="ammar-playback-composer"><div id="ammar-auto-typing" aria-live="off">'+(p.paused?"Paused":"…")+'</div><span aria-hidden="true">↑</span></div>');
+    const p=playbackState(state.thread,g.arr),done=p.count>=g.arr.length,next=g.arr[p.count],typing=!done&&!p.paused&&next?.direction==="me";
+    const plus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>';
+    const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>';
+    const controls='<div class="ammar-playback-controls"><span class="ammar-playback-label">'+(done?"Conversation complete":p.paused?"Paused":"Automatic chat")+'</span><button type="button" data-ammar="play-toggle" '+(done?'disabled':'')+'>'+(p.paused?"Resume":"Pause")+'</button><button type="button" data-ammar="play-restart">Replay</button><button type="button" data-ammar="play-skip" '+(done?'disabled':'')+'>Show all</button></div>';
+    return controls+'<div class="ammar-playback-composer'+(typing?' ammar-keyboard-visible':'')+'"><span class="ammar-auto-plus" aria-hidden="true">'+plus+'</span><div id="ammar-auto-typing" aria-live="off" data-placeholder="iMessage"></div><span class="ammar-auto-send" aria-hidden="true">'+arrow+'</span></div>'+(typing?ammarKeyboardMarkup():"");
   }
   function schedulePlayback(g){
     stopPlayback();
@@ -245,14 +268,13 @@ function installMedia(ANON){
       if(field)field.textContent="";
       function type(){
         if(!alive())return;
-        if(i>=chars.length){later(reveal,450);return}
-        i=Math.min(chars.length,i+(chars.length>160?3:1));if(field)field.textContent=chars.slice(0,i).join("");
-        later(type,/[.,?!]/.test(chars[i-1])?85:chars[i-1]===" "?50:29);
+        if(i>=chars.length){document.querySelector(".ammar-auto-send")?.classList.add("ready");later(reveal,620);return}
+        i++;if(field){field.textContent=chars.slice(0,i).join("");field.scrollTop=field.scrollHeight}ammarKeyFeedback(chars[i-1]);
+        const ch=chars[i-1],delay=/[.,?!;:]/.test(ch)?230:ch===" "?130:ch==="\n"?290:70+Math.random()*55;later(type,delay);
       }
-      later(type,350);
+      later(type,550);
     }else{
-      if(field)field.textContent=g.name+" is typing…";
-      later(reveal,Math.min(2200,850+body.length*9));
+      later(reveal,Math.min(4800,1550+body.length*28));
     }
   }
 function messages(items){
@@ -263,10 +285,11 @@ function messages(items){
  if(state.view==="ammar-thread"){
   const g=groups.get(state.thread);
   if(!g){state.view=null;return messages(items)}
-  const automatic=g.profile?.playback_mode==="automatic";const shown=automatic?g.arr.slice(0,playbackState(state.thread,g.arr).count):g.arr;
+  const automatic=g.profile?.playback_mode==="automatic";const p=automatic?playbackState(state.thread,g.arr):null;const shown=automatic?g.arr.slice(0,p.count):g.arr;
+  const incoming=automatic&&!p.paused&&g.arr[p.count]?.direction==="them"?'<div class="bubble-row them ammar-incoming-indicator"><div class="ammar-typing-dots" aria-label="'+E(g.name)+' is typing"><i></i><i></i><i></i></div></div>':"";
   if(automatic)pendingPlayback=g;
   return ['<button class="plain-btn" data-action="back">‹ Messages</button><div class="convo-head"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><div class="contact-name">'+E(g.name)+'</div></div><span style="width:75px"></span>',
-  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+shown.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+'</div>'+(automatic?playbackMarkup(g):'<div class="convo-local">Read-only conversation</div>')+'</div>',true];
+  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+shown.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+incoming+'</div>'+(automatic?playbackMarkup(g):'<div class="convo-local">Read-only conversation</div>')+'</div>',true];
  }
  return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.profile?.playback_mode==="automatic"?g.arr[playbackState(id,g.arr).count-1]:g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
 }
