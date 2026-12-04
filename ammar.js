@@ -214,6 +214,47 @@ function installMedia(ANON){
     }
     return [pageHeader("Home","Photos"),'<div class="large-title">Photos</div><p class="smallcaps">Library · '+items.length+'</p><div class="ammar-photo-grid">'+items.map(r=>'<button type="button" data-ammar="detail" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" loading="lazy" alt="'+E(r.title)+'" referrerpolicy="no-referrer">':E(r.title))+'</button>').join("")+'</div>'+(items.length?"":empty())];
   }
+
+  // Scripted playback is independent of publication and never sends real messages.
+  const playedChats=new Map();
+  let playbackTimer=null,playbackRun=0,playbackContext=null;
+  function stopPlayback(){if(playbackTimer!==null)clearTimeout(playbackTimer);playbackTimer=null;playbackRun++;playbackContext=null}
+  function playbackKey(id){return (admin&&work.preview()?"owner:":"visitor:")+id}
+  function playbackState(id,items){
+    const key=playbackKey(id),signature=JSON.stringify(items.map(r=>[r.id,r.updated_at,r.direction,r.body,r.url]));
+    let p=playedChats.get(key);
+    if(!p||p.signature!==signature){p={signature,count:0,paused:false};playedChats.set(key,p)}
+    return p;
+  }
+  function playbackMarkup(g){
+    const p=playbackState(state.thread,g.arr),done=p.count>=g.arr.length;
+    return '<div class="ammar-playback-controls"><span class="ammar-playback-label">'+(done?"Conversation complete":p.paused?"Paused":"Automatic chat")+'</span><button type="button" data-ammar="play-toggle" '+(done?'disabled':'')+'>'+(p.paused?"Resume":"Pause")+'</button><button type="button" data-ammar="play-restart">Replay</button><button type="button" data-ammar="play-skip" '+(done?'disabled':'')+'>Show all</button></div>'+(done?'':'<div class="ammar-playback-composer"><div id="ammar-auto-typing" aria-live="off">'+(p.paused?"Paused":"…")+'</div><span aria-hidden="true">↑</span></div>');
+  }
+  function schedulePlayback(g){
+    stopPlayback();
+    if(g.profile?.playback_mode!=="automatic")return;
+    const id=state.thread,p=playbackState(id,g.arr),run=playbackRun;
+    playbackContext={id,p,items:g.arr};
+    if(p.paused||p.count>=g.arr.length)return;
+    const m=g.arr[p.count],body=String(m.body||""),field=document.getElementById("ammar-auto-typing");
+    const alive=()=>run===playbackRun&&state.screen==="app"&&state.app==="messages"&&state.view==="ammar-thread"&&state.thread===id;
+    const later=(fn,ms)=>{playbackTimer=setTimeout(()=>{if(alive())fn()},ms)};
+    const reveal=()=>{if(!alive())return;p.count++;render()};
+    if(m.direction==="me"){
+      let i=0;const chars=Array.from(body);
+      if(field)field.textContent="";
+      function type(){
+        if(!alive())return;
+        if(i>=chars.length){later(reveal,450);return}
+        i=Math.min(chars.length,i+(chars.length>160?3:1));if(field)field.textContent=chars.slice(0,i).join("");
+        later(type,/[.,?!]/.test(chars[i-1])?85:chars[i-1]===" "?50:29);
+      }
+      later(type,350);
+    }else{
+      if(field)field.textContent=g.name+" is typing…";
+      later(reveal,Math.min(2200,850+body.length*9));
+    }
+  }
 function messages(items){
  const groups=new Map();
  const avatar=(r,name)=>mediaUrl(r?.url)?'<img class="ammar-contact-avatar" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':E(name.slice(0,2).toUpperCase());
@@ -222,10 +263,12 @@ function messages(items){
  if(state.view==="ammar-thread"){
   const g=groups.get(state.thread);
   if(!g){state.view=null;return messages(items)}
+  const automatic=g.profile?.playback_mode==="automatic";const shown=automatic?g.arr.slice(0,playbackState(state.thread,g.arr).count):g.arr;
+  if(automatic)pendingPlayback=g;
   return ['<button class="plain-btn" data-action="back">‹ Messages</button><div class="convo-head"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><div class="contact-name">'+E(g.name)+'</div></div><span style="width:75px"></span>',
-  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+g.arr.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+'</div><div class="convo-local">Read-only conversation</div></div>',true];
+  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+shown.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+'</div>'+(automatic?playbackMarkup(g):'<div class="convo-local">Read-only conversation</div>')+'</div>',true];
  }
- return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
+ return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.profile?.playback_mode==="automatic"?g.arr[playbackState(id,g.arr).count-1]:g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
 }
 function instagram(items){
  const accounts=items.filter(r=>r.kind==="account"),posts=items.filter(r=>r.kind==="post"&&accounts.some(a=>a.id===r.parent_id));
@@ -306,7 +349,7 @@ function workspace(){
    field("subtitle",kind==="account"?"Display name":kind==="thread"?"Contact description":selected==="music"?"Artist":"Date / time / subtitle",d.subtitle)+
    textfield("body",kind==="account"?"Bio":msg?"Message":post?"Caption":kind==="thread"?"About contact":"Content",d.body)+
    field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+
-   field("position","Display order",d.position,"number",true)+(msg||kind==="thread"?'<small class="aw-muted">Publishing is managed from the conversation. Edits keep the current visibility.</small>':'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small>')+'<button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
+   (kind==="thread"?'<label>Chat playback<select name="playback_mode"><option value="manual" '+(d.playback_mode!=="automatic"?"selected":"")+'>Manual chat · show all messages</option><option value="automatic" '+(d.playback_mode==="automatic"?"selected":"")+'>Automatic chat · animated conversation</option></select></label>':"")+field("position","Display order",d.position,"number",true)+(msg||kind==="thread"?'<small class="aw-muted">Publishing is managed from the conversation. Edits keep the current visibility.</small>':'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small>')+'<button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
   }else if(isSpecial()){
    const p=getParent();
    if(p){
@@ -314,6 +357,7 @@ function workspace(){
     html='<div class="aw-section-head"><div class="aw-person">'+img(p)+'<div><h2>'+E(p.title)+'</h2><small>'+E(p.subtitle)+'</small></div></div>'+A("parent-edit","Edit profile")+A("root","Back")+'</div>';
     if(selected==="messages"){
      const pending=list.filter(r=>!r.published).length;
+     html+='<div class="aw-chat-publish"><div><strong>Chat playback</strong><small>'+(p.playback_mode==="automatic"?"Animated typing and scripted messages":"All messages visible immediately")+'</small></div><div class="aw-chat-publish-actions">'+A("toggle-playback",p.playback_mode==="automatic"?"Switch to Manual":"Switch to Automatic")+(p.playback_mode==="automatic"?A("preview-playback","Replay preview"):"")+'</div></div>';
      html+='<div class="aw-chat-publish"><div><strong>'+ (autoPublish()?"Auto Publish is on":"Draft mode")+'</strong><small>'+pending+' draft'+(pending===1?"":"s")+' · '+list.filter(r=>r.published).length+' published</small></div><div class="aw-chat-publish-actions">'+(!p.published||pending?'<button type="button" class="aw-primary" data-aw="publish-chat">Publish all'+(pending?' ('+pending+')':'')+'</button>':"")+A(autoPublish()?"pause-chat":"auto-chat",autoPublish()?"Pause auto publish":"Enable auto publish")+(pending?A("delete-drafts","Delete drafts"):"")+'</div></div><div class="aw-chat">'+(list.length?list.map(r=>'<div class="aw-msg-row '+(r.direction==="me"?"me":"them")+'"><button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<span>'+E(r.body)+'</span><small>'+E(r.subtitle)+' · '+(r.published?"Published":"Draft")+'</small></button><button class="aw-msg-delete" type="button" data-aw="delete-message" '+attrs(r)+' aria-label="Delete message" title="Delete message">×</button></div>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><span class="aw-state">'+(autoPublish()?"Auto publish":"Saving as draft")+'</span></div><div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" aria-label="Send message" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
     }else{
      html+=A("new-post","＋ New post")+'<div class="aw-post-grid">'+list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+'>'+ (mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<p>'+E(r.body||r.subtitle||"Post")+'</p>'+mark(r)+'</button>').join("")+'</div>'+(list.length?"":'<p class="aw-muted">No posts yet.</p>');
@@ -348,6 +392,11 @@ function workspace(){
  panel.addEventListener("click",async e=>{
   const b=e.target.closest("[data-aw]");if(!b||!admin||saving)return;
   const a=b.dataset.aw;error="";
+  if(a==="toggle-playback"||a==="preview-playback"){
+   const p=getParent();if(selected!=="messages"||!p)return;const values=rememberComposer();
+   if(a==="toggle-playback"){saving=true;b.disabled=true;try{const result=await req(base+"?id=eq."+encodeURIComponent(p.id)+"&kind=eq.thread",{method:"PATCH",body:{playback_mode:p.playback_mode==="automatic"?"manual":"automatic",updated_at:new Date().toISOString()},prefer:"return=representation"});if(!result?.length)throw Error("Save denied.");await loadAdmin();await loadPublic()}catch(err){error=err.message}finally{saving=false;b.disabled=false}}
+   preview=true;playedChats.delete("owner:"+parent);openApp("messages");state.thread=parent;state.view="ammar-thread";refreshChat(values);return;
+  }
   if(["publish-chat","auto-chat","pause-chat","delete-message","delete-drafts"].includes(a)){
    if(selected!=="messages"||!parent||!getParent())return;
    const values=rememberComposer(), p=getParent(), pending=children().filter(r=>!r.published);
@@ -415,6 +464,7 @@ function workspace(){
   const form=e.target,fd=new FormData(form),compose=form.id==="aw-compose",d=compose?newDraft("message"):{...draft};
   for(const k of ["title","subtitle","body","url","direction"])if(fd.has(k))d[k]=String(fd.get(k)).trim();
   if(fd.has("position"))d.position=Number(fd.get("position"));
+  if(d.kind==="thread"&&fd.has("playback_mode"))d.playback_mode=fd.get("playback_mode")==="automatic"?"automatic":"manual";
   d.published=compose?autoPublish():(d.kind==="message"||d.kind==="thread")?!!d.published:fd.has("published");saving=true;error="";
   const sb=form.querySelector('[type="submit"]');if(sb)sb.disabled=true;
   try{const result=await persist(d,compose&&d.published);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}if(selected==="messages"&&parent){preview=true;if(state.screen==="app"&&state.app==="messages"){state.thread=parent;state.view="ammar-thread"}}show();syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
@@ -424,14 +474,17 @@ function workspace(){
 }
   const work=workspace();
   document.addEventListener("click",e=>{if(e.target.closest('[data-action="dark-mode"]')){e.preventDefault();e.stopImmediatePropagation();localTheme=darkMode?"light":"dark";appearancePreview=null;applyAppearance();render();}},true);
+  let pendingPlayback=null;
   render=function(){
+    stopPlayback();pendingPlayback=null;
     if(state.screen!=="app")return;
     if(state.app==="calculator"){origRender();return}
     const rows=displayRows(state.app);
     const result=state.app==="settings"?settings():state.app==="messages"?messages(rows):state.app==="photos"?photoMarkup(rows):state.app==="instagram"?instagram(rows):entryList(state.app,rows);
-    frame(...result);
+    frame(...result);if(pendingPlayback)schedulePlayback(pendingPlayback);
   };
   back=function(){
+    stopPlayback();
     if(state.view==="ammar-edit"){editing=null;state.view="ammar-admin";notice="";return render()}
     if(["ammar-login","ammar-admin","ammar-thread","ammar-detail","ammar-ig-profile"].includes(state.view)){state.view=null;state.note=null;state.thread=null;notice="";return render()}
     return origBack();
@@ -444,6 +497,7 @@ function workspace(){
   document.addEventListener("click",async e=>{
     const el=e.target.closest("[data-ammar]");if(!el)return;
     const a=el.dataset.ammar;notice="";
+    if(["play-toggle","play-restart","play-skip"].includes(a)){const c=playbackContext;if(!c||state.thread!==c.id)return;if(a==="play-toggle")c.p.paused=!c.p.paused;else if(a==="play-restart"){c.p.count=0;c.p.paused=false}else{c.p.count=c.items.length;c.p.paused=false}render();return}
     if(a==="quick-chat"&&work.active()){work.quick("messages","thread");return}
     else if(a==="quick-ig"&&work.active()){work.quick("instagram","account");return}
     else if(a==="ig-profile"){state.note=el.dataset.id;state.view="ammar-ig-profile"}
