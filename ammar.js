@@ -19,6 +19,17 @@
   }
   const base="/rest/v1/ammar_phone_entries";
 
+
+  const PIN_ID="fcba96e5-a16f-4b37-9341-e4ce27360188";
+  function applySavedPin(){
+    const record=publicRows.find(r=>r.id===PIN_ID&&r.app==="settings");
+    const pin=String(record?.body||"1314");
+    const next=/^\d{4}$/.test(pin)?pin:"1314";
+    if(PHONE_PIN!==next){PHONE_PIN=next;clearPasscode()}
+  }
+  function pinForm(){
+    return '<div class="aw-section-head"><h2>Lock Screen PIN</h2></div><form id="aw-pin" class="ammar-form aw-form"><p class="aw-muted">Choose a new four-digit passcode for the simulated phone. Your admin login stays unchanged.</p><label>New PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required placeholder="••••"></label><label>Confirm PIN<input name="confirm_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required placeholder="••••"></label><label class="ammar-check"><input type="checkbox" data-aw-show-pin> Show PIN</label><small class="aw-muted">This PIN is a public simulation setting, not a security password. Do not reuse a real device or account PIN.</small><button type="submit" class="aw-primary">Save PIN</button><button type="button" class="aw-button" data-aw="test-pin">Test Lock Screen</button><p class="aw-muted" role="status" id="aw-pin-status"></p></form>';
+  }
   const APPEARANCE_ID="5b50df62-66d1-4a6d-94f4-07e94dc8ae21";
   let appearance={theme:"dark",lock:"",home:""},appearancePreview=null,localTheme=null;
   const originalLayer=layer;
@@ -122,7 +133,7 @@ function installMedia(ANON){
   const media=installMedia("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzbWFwbWl4ZnBpd3ZvcHRwYnh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwNTg2NDUsImV4cCI6MjExMDYzNDY0NX0.pNA6nxkiLKQVXtk_dN0Jy0rLJK3w1qZiniw3j3X4ACw");
   const mediaUrl=v=>media.mediaUrl(v);
   async function loadPublic(){
-    try{publicRows=await req(base+"?select=*&published=eq.true&order=position.asc,created_at.asc",{token:null});loaded=true;loadError="";await media.hydrate(publicRows);readAppearance();applyAppearance()}
+    try{publicRows=await req(base+"?select=*&published=eq.true&order=position.asc,created_at.asc",{token:null});loaded=true;loadError="";applySavedPin();await media.hydrate(publicRows);readAppearance();applyAppearance()}
     catch(e){loadError=e.message;loaded=true}
     if(state.screen==="app"&&state.view!=="ammar-admin"&&state.view!=="ammar-edit"&&state.view!=="ammar-login")render();
   }
@@ -225,7 +236,7 @@ function workspace(){
   let html="";
   if(!selected){
    html='<p class="aw-muted">Select an app to edit its contents. Your phone on the left is a live preview.</p>'+groups.map(([name,apps])=>'<section class="aw-category"><h2>'+E(name)+'</h2><div class="aw-grid">'+apps.map(id=>'<button type="button" class="aw-tile" data-aw="app" data-app-id="'+id+'">'+appIcon({id,label:titles[id]}).replace(/^<button[^>]*>/,"") .replace(/<\/button>$/,"").replace(/\sid="cal-icon-(?:day|number)"/g,"")+'<small>'+(id==='settings'?'Wallpaper & Appearance':allRows.filter(r=>r.app===id&&!r.parent_id).length+' entries')+'</small></button>').join("")+'</div></section>').join("");
-  }else if(selected==="settings"){html=appearanceForm(appearancePreview||appearance)}else if(draft){
+  }else if(selected==="settings"){html=appearanceForm(appearancePreview||appearance)+pinForm()}else if(draft){
    const d=draft,kind=d.kind||"entry",msg=kind==="message",post=kind==="post";
    html='<div class="aw-section-head"><h2>'+E(d.id?"Edit "+kind:"New "+kind)+'</h2>'+A("cancel","Cancel")+'</div><form id="aw-entry" class="ammar-form aw-form">'+(msg||post?'<p class="aw-muted">'+E(getParent()?.title||d.title)+'</p>':field("title",kind==="thread"?"Contact name":kind==="account"?"Instagram username":selected==="music"?"Song title":"Title",d.title,"text",true))+
    (msg?'<label>Sender<select name="direction"><option value="me" '+(d.direction==="me"?"selected":"")+'>Ammar · blue bubble</option><option value="them" '+(d.direction==="them"?"selected":"")+'>'+E(getParent()?.title||"Contact")+' · gray bubble</option></select></label>':"")+
@@ -273,6 +284,7 @@ function workspace(){
  panel.addEventListener("click",async e=>{
   const b=e.target.closest("[data-aw]");if(!b||!admin||saving)return;
   const a=b.dataset.aw;error="";
+  if(a==="test-pin"){lock();return}
   if(["preview-lock","preview-home","copy-wallpaper","reset-appearance"].includes(a)){const form=panel.querySelector("#aw-appearance");if(!form)return;try{if(a==="copy-wallpaper")form.elements.home.value=form.elements.lock.value;if(a==="reset-appearance"){form.elements.lock.value="";form.elements.home.value="";form.elements.theme.value="dark"}appearancePreview=readAppearanceForm(form);if(a==="preview-lock")lock();else if(a==="preview-home")goHome();else{applyAppearance();syncPhone()}}catch(err){const p=document.createElement("p");p.className="aw-error";p.textContent=err.message;form.prepend(p)}return}
   if(appearancePreview){appearancePreview=null;applyAppearance()}
   if(a==="logout"){preview=false;selected=null;parent=null;draft=null;await signOut();show();return}
@@ -292,8 +304,23 @@ function workspace(){
   }
   show();syncPhone();
  });
- panel.addEventListener("change",e=>{if(e.target.matches("[data-aw-preview]")){preview=e.target.checked;syncPhone()}else if(e.target.closest("#aw-appearance")){try{appearancePreview=readAppearanceForm(e.target.closest("form"));applyAppearance();syncPhone()}catch{}}});
+ panel.addEventListener("change",e=>{if(e.target.matches("[data-aw-show-pin]")){for(const field of e.target.closest("form").querySelectorAll('[name="pin"],[name="confirm_pin"]'))field.type=e.target.checked?"text":"password";return;}if(e.target.matches("[data-aw-preview]")){preview=e.target.checked;syncPhone()}else if(e.target.closest("#aw-appearance")){try{appearancePreview=readAppearanceForm(e.target.closest("form"));applyAppearance();syncPhone()}catch{}}});
  panel.addEventListener("submit",async e=>{
+  if(e.target.id==="aw-pin"){
+   e.preventDefault();if(saving||!admin||!session)return;
+   const form=e.target,fd=new FormData(form),pin=String(fd.get("pin")||""),confirmPin=String(fd.get("confirm_pin")||""),out=form.querySelector("#aw-pin-status"),sb=form.querySelector('[type="submit"]');
+   if(!/^\d{4}$/.test(pin)){out.textContent="Enter exactly four digits.";return}
+   if(pin!==confirmPin){out.textContent="PINs do not match.";return}
+   saving=true;sb.disabled=true;out.textContent="Saving…";
+   try{
+    const res=await req(base+"?on_conflict=id",{method:"POST",prefer:"resolution=merge-duplicates,return=representation",body:{id:PIN_ID,app:"settings",kind:"entry",title:"Lock Screen PIN",body:pin,published:true,updated_at:new Date().toISOString()}});
+    if(!res?.length)throw Error("Save denied.");
+    PHONE_PIN=pin;clearPasscode();await loadAdmin();await loadPublic();form.reset();
+    for(const field of form.querySelectorAll('[name="pin"],[name="confirm_pin"]'))field.type="password";
+    out.textContent="PIN saved. Use Test Lock Screen to try it.";
+   }catch(err){out.textContent=err.message}finally{saving=false;sb.disabled=false}return;
+  }
+
   if(e.target.id==="aw-appearance"){e.preventDefault();if(saving||!admin)return;const form=e.target;const sb=form.querySelector('[type="submit"]');saving=true;sb.disabled=true;try{const a=readAppearanceForm(form);const res=await req(base+"?on_conflict=id",{method:"POST",prefer:"resolution=merge-duplicates,return=representation",body:{id:APPEARANCE_ID,app:"settings",kind:"entry",title:"Wallpaper & Appearance",body:JSON.stringify(a),published:true,updated_at:new Date().toISOString()}});if(!res?.length)throw Error("Save denied.");appearancePreview=null;localTheme=null;await loadAdmin();await loadPublic();show();syncPhone();const p=document.createElement("p");p.className="aw-muted";p.setAttribute("role","status");p.textContent="Appearance saved for all visitors.";panel.querySelector(".aw-content").prepend(p)}catch(err){const p=document.createElement("p");p.className="aw-error";p.textContent=err.message;form.prepend(p)}finally{saving=false;sb.disabled=false}return}
   if(!["aw-entry","aw-compose"].includes(e.target.id))return;
   e.preventDefault();if(saving||!admin)return;
