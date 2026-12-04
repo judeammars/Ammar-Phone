@@ -194,7 +194,7 @@ function installMedia(ANON){
     if(state.screen==="app"&&state.view!=="ammar-admin"&&state.view!=="ammar-edit"&&state.view!=="ammar-login")render();
   }
   async function loadAdmin(){allRows=await req(base+"?select=*&order=position.asc,created_at.asc");await media.hydrate(allRows,true)}
-  const displayRows=app=>(work.preview()?allRows:publicRows).filter(x=>x.app===app);
+  const displayRows=app=>(work.preview()?[...allRows,...work.pendingRows()].sort((a,b)=>Number(a.position)-Number(b.position)||String(a.created_at||"").localeCompare(String(b.created_at||""))||String(a.id).localeCompare(String(b.id))):publicRows).filter(x=>x.app===app);
   function empty(){return '<p class="fine-title ammar-empty">'+E(!loaded?"Loading…":loadError?"Could not load content. Please refresh.":"Nothing here yet.")+'</p>'}
   function frame(header,html,convo=false){
     $("app-header").innerHTML=header;$("app-content").innerHTML=html;
@@ -394,7 +394,55 @@ function workspace(){
  const img=(r,cls="aw-avatar")=>mediaUrl(r?.url)?'<img class="'+cls+'" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="'+cls+' aw-initial">'+E((r?.title||"?").slice(0,2).toUpperCase())+'</span>';
  const rows=()=>allRows.filter(r=>r.app===selected);
  const roots=()=>rows().filter(r=>r.kind===(selected==="messages"?"thread":"account"));
- const children=()=>rows().filter(r=>r.parent_id===parent);
+ const pendingSends=new Map();
+ const ordered=(a,b)=>Number(a.position)-Number(b.position)||String(a.created_at||"").localeCompare(String(b.created_at||""))||String(a.id).localeCompare(String(b.id));
+ const mergeSaved=(rows,row,visible=true)=>{const next=rows.filter(r=>r.id!==row.id);if(visible)next.push(row);return next.sort(ordered)};
+ const children=()=>[...rows().filter(r=>r.parent_id===parent),...Array.from(pendingSends.values()).filter(x=>x.row.parent_id===parent).map(x=>x.row)].sort(ordered);
+ const sendStatus=r=>{const q=pendingSends.get(r.id);return q?q.status==="failed"?"Save failed · Retry":q.status==="removing"?"Removing…":"Saving…":r.published?"Published":"Draft"};
+ function pendingNotice(){const node=panel.querySelector(".aw-send-status");if(node){const failed=[...pendingSends.values()].filter(x=>x.status==="failed").length;node.textContent=failed?failed+" message(s) could not be saved. Retry or remove them.":pendingSends.size?pendingSends.size+" message(s) saving…":"All messages saved.";node.classList.toggle("aw-send-error",failed>0)}}
+ function updatePendingRow(id){
+   const row=panel.querySelector('.aw-msg-row[data-message-id="'+id+'"]');if(!row)return;
+   const q=pendingSends.get(id),saved=allRows.find(r=>r.id===id),r=q?.row||saved;
+   if(!r)return;
+   const status=row.querySelector(".aw-msg-status");if(status)status.textContent=(r.subtitle?r.subtitle+" · ":"")+sendStatus(r);
+   const retry=row.querySelector('[data-aw="retry-send"]'),del=row.querySelector('[data-aw="delete-message"]'),edit=row.querySelector('[data-aw="edit"]');
+   if(retry)retry.hidden=q?.status!=="failed";
+   if(del)del.disabled=!!q&&q.status!=="failed";
+   if(edit)edit.disabled=!!q;
+   row.classList.toggle("aw-msg-pending",!!q);row.classList.toggle("aw-msg-failed",q?.status==="failed");pendingNotice();
+ }
+ async function saveQueued(q){
+   if(!admin||!session||q.status==="saving"||q.status==="removing")return;
+   q.status="saving";updatePendingRow(q.row.id);
+   try{
+    const {created_at,...payload}=q.row;
+    const result=await req(base+"?on_conflict=id",{method:"POST",body:payload,prefer:"resolution=merge-duplicates,return=representation"});
+    const saved=result?.find(r=>r.id===q.row.id);if(!saved)throw Error("Save denied.");
+    if(!admin||!pendingSends.has(q.row.id))return;
+    allRows=mergeSaved(allRows,saved);publicRows=mergeSaved(publicRows,saved,!!saved.published);pendingSends.delete(q.row.id);
+    updatePendingRow(q.row.id);pendingNotice();
+    // A newly uploaded private image already has an owner preview. Populate
+    // the public image cache separately after the row has been committed.
+    if(saved.url&&saved.published){media.hydrate(publicRows).catch(()=>{})}
+    if(!preview&&state.screen==="app"&&state.app==="messages")syncPhone();
+   }catch(err){if(pendingSends.has(q.row.id)){q.status="failed";q.error=err.message;updatePendingRow(q.row.id)}}
+ }
+ function queueMessage(d,form){
+   if(!admin||!session)throw Error("Sign in first.");
+   if(!d.title?.trim()||!d.parent_id)throw Error("Open a conversation first.");
+   if(!d.body.trim()&&!d.url)throw Error("Enter a message or image URL.");
+   if(d.url&&!safeUrl(d.url))throw Error("Use an HTTPS URL.");
+   if(d.published&&!getParent()?.published)throw Error("Publish the conversation first.");
+   const time=new Date().toISOString(),row={...d,id:crypto.randomUUID(),created_at:time,updated_at:time},q={row,status:"queued"};
+   pendingSends.set(row.id,q);preview=true;error="";
+   show();
+   const next=panel.querySelector("#aw-compose");
+   if(next){next.elements.direction.value=d.direction;next.elements.body.focus({preventScroll:true})}
+   const chat=panel.querySelector(".aw-chat");if(chat)chat.scrollTop=chat.scrollHeight;
+   syncPhone();void saveQueued(q);
+ }
+ window.addEventListener("beforeunload",e=>{if(pendingSends.size){e.preventDefault();e.returnValue=""}});
+
  const mark=r=>'<span class="aw-state">'+(r.published?"Published":"Draft")+'</span>';
  const attrs=r=>'data-id="'+E(r.id)+'"';
  const field=(name,label,value="",type="text",required=false)=>'<label>'+E(label)+'<input name="'+name+'" type="'+type+'" value="'+E(value)+'" '+(required?"required":"")+'></label>';
@@ -427,7 +475,7 @@ function workspace(){
     if(selected==="messages"){
      const pending=list.filter(r=>!r.published).length;
      html+='<div class="aw-chat-publish"><div><strong>Chat playback</strong><small>'+(p.playback_mode==="automatic"?"Animated typing and scripted messages":"All messages visible immediately")+'</small></div><div class="aw-chat-publish-actions">'+A("toggle-playback",p.playback_mode==="automatic"?"Switch to Manual":"Switch to Automatic")+(p.playback_mode==="automatic"?A("preview-playback","Replay preview"):"")+'</div></div>';
-     html+='<div class="aw-chat-publish"><div><strong>'+ (autoPublish()?"Auto Publish is on":"Draft mode")+'</strong><small>'+pending+' draft'+(pending===1?"":"s")+' · '+list.filter(r=>r.published).length+' published</small></div><div class="aw-chat-publish-actions">'+(!p.published||pending?'<button type="button" class="aw-primary" data-aw="publish-chat">Publish all'+(pending?' ('+pending+')':'')+'</button>':"")+A(autoPublish()?"pause-chat":"auto-chat",autoPublish()?"Pause auto publish":"Enable auto publish")+(pending?A("delete-drafts","Delete drafts"):"")+'</div></div><div class="aw-chat">'+(list.length?list.map(r=>'<div class="aw-msg-row '+(r.direction==="me"?"me":"them")+'"><button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'">'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<span>'+E(r.body)+'</span><small>'+E(r.subtitle)+' · '+(r.published?"Published":"Draft")+'</small></button><button class="aw-msg-delete" type="button" data-aw="delete-message" '+attrs(r)+' aria-label="Delete message" title="Delete message">×</button></div>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><span class="aw-state">'+(autoPublish()?"Auto publish":"Saving as draft")+'</span></div><div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" aria-label="Send message" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
+     html+='<div class="aw-chat-publish"><div><strong>'+ (autoPublish()?"Auto Publish is on":"Draft mode")+'</strong><small>'+pending+' draft'+(pending===1?"":"s")+' · '+list.filter(r=>r.published).length+' published</small></div><div class="aw-chat-publish-actions">'+(!p.published||pending?'<button type="button" class="aw-primary" data-aw="publish-chat">Publish all'+(pending?' ('+pending+')':'')+'</button>':"")+A(autoPublish()?"pause-chat":"auto-chat",autoPublish()?"Pause auto publish":"Enable auto publish")+(pending?A("delete-drafts","Delete drafts"):"")+'</div></div><div class="aw-chat">'+(list.length?list.map(r=>'<div class="aw-msg-row '+(r.direction==="me"?"me":"them")+(pendingSends.has(r.id)?" aw-msg-pending":"")+(pendingSends.get(r.id)?.status==="failed"?" aw-msg-failed":"")+'" data-message-id="'+E(r.id)+'"><button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'" '+(pendingSends.has(r.id)?"disabled":"")+'>'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<span>'+E(r.body)+'</span><small class="aw-msg-status">'+E((r.subtitle?r.subtitle+" · ":"")+sendStatus(r))+'</small></button><button class="aw-msg-retry" type="button" data-aw="retry-send" '+attrs(r)+' '+(pendingSends.get(r.id)?.status==="failed"?"":"hidden")+'>Retry</button><button class="aw-msg-delete" type="button" data-aw="delete-message" '+attrs(r)+' '+(pendingSends.has(r.id)&&pendingSends.get(r.id).status!=="failed"?"disabled":"")+' aria-label="Delete message" title="Delete message">×</button></div>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><p class="aw-send-status aw-muted" role="status"></p><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><span class="aw-state">'+(autoPublish()?"Auto publish":"Saving as draft")+'</span></div><div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" aria-label="Send message" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
     }else{
      html+=A("new-post","＋ New post")+'<div class="aw-post-grid">'+list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+'>'+ (mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<p>'+E(r.body||r.subtitle||"Post")+'</p>'+mark(r)+'</button>').join("")+'</div>'+(list.length?"":'<p class="aw-muted">No posts yet.</p>');
     }
@@ -440,6 +488,7 @@ function workspace(){
    html='<div class="aw-section-head"><h2>'+E(titles[selected])+'</h2>'+A("new","＋ Add content")+'</div><div class="aw-list">'+rows().map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row">'+(selected==="photos"?img(r):"")+'<span><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||r.body.slice(0,100))+'</small></span>'+mark(r)+'</button>').join("")+'</div>'+(rows().length?"":'<p class="aw-muted">Nothing here yet. Add your first entry.</p>');
   }
   panel.innerHTML=head+(error?'<p class="aw-error" role="status">'+E(error)+'</p>':"")+'<div class="aw-content">'+html+'</div>';
+  pendingNotice();
   const form=panel.querySelector("#aw-appearance,#aw-entry,#aw-compose");
   if(form){if(form.id==="aw-appearance"){media.attach(form,form.elements.lock,"wallpaper");media.attach(form,form.elements.home,"wallpaper")}else if(form.id==="aw-compose"){media.attach(form,form.elements.url,"gallery")}else if(draft){const kind=draft.kind;const cropKind=["thread","account"].includes(kind)||selected==="about"?"avatar":kind==="post"?"post":kind==="message"||selected==="photos"||selected==="messages"||selected==="instagram"?"gallery":null;if(cropKind)media.attach(form,form.elements.url,cropKind)}}
 
@@ -479,6 +528,13 @@ function workspace(){
  panel.addEventListener("click",async e=>{
   const b=e.target.closest("[data-aw]");if(!b||!admin||saving)return;
   const a=b.dataset.aw;error="";
+  if(a==="retry-send"){const q=pendingSends.get(b.dataset.id);if(q?.status==="failed")void saveQueued(q);return}
+  if(a==="delete-message"&&pendingSends.has(b.dataset.id)){
+   const q=pendingSends.get(b.dataset.id);if(q.status!=="failed"||!confirm("Remove this unsaved message?"))return;
+   q.status="removing";updatePendingRow(q.row.id);
+   try{await req(base+"?id=eq."+encodeURIComponent(q.row.id)+"&kind=eq.message",{method:"DELETE",prefer:"return=representation"});pendingSends.delete(q.row.id);const values=rememberComposer();refreshChat(values)}catch(err){q.status="failed";q.error=err.message;updatePendingRow(q.row.id)}return;
+  }
+  if(pendingSends.size){const node=panel.querySelector(".aw-send-status");if(node){node.textContent="Finish saving or retry failed messages before changing chat settings.";node.classList.add("aw-send-error")}return}
   if(a==="toggle-playback"||a==="preview-playback"){
    const p=getParent();if(selected!=="messages"||!p)return;const values=rememberComposer();
    if(a==="toggle-playback"){saving=true;b.disabled=true;try{const result=await req(base+"?id=eq."+encodeURIComponent(p.id)+"&kind=eq.thread",{method:"PATCH",body:{playback_mode:p.playback_mode==="automatic"?"manual":"automatic",updated_at:new Date().toISOString()},prefer:"return=representation"});if(!result?.length)throw Error("Save denied.");await loadAdmin();await loadPublic()}catch(err){error=err.message}finally{saving=false;b.disabled=false}}
@@ -552,12 +608,14 @@ function workspace(){
   for(const k of ["title","subtitle","body","url","direction"])if(fd.has(k))d[k]=String(fd.get(k)).trim();
   if(fd.has("position"))d.position=Number(fd.get("position"));
   if(d.kind==="thread"&&fd.has("playback_mode"))d.playback_mode=fd.get("playback_mode")==="automatic"?"automatic":"manual";
-  d.published=compose?autoPublish():(d.kind==="message"||d.kind==="thread")?!!d.published:fd.has("published");saving=true;error="";
+  d.published=compose?autoPublish():(d.kind==="message"||d.kind==="thread")?!!d.published:fd.has("published");
+  if(compose){try{queueMessage(d,form)}catch(err){const old=form.querySelector(".aw-error");if(old)old.remove();const p=document.createElement("p");p.className="aw-error";p.textContent=err.message;form.prepend(p)}return}
+  if(pendingSends.size)return;saving=true;error="";
   const sb=form.querySelector('[type="submit"]');if(sb)sb.disabled=true;
   try{const result=await persist(d,compose&&d.published);if(!result)return;if(!compose){if(["account","thread"].includes(d.kind))parent=result.id;draft=null}if(selected==="messages"&&parent){preview=true;if(state.screen==="app"&&state.app==="messages"){state.thread=parent;state.view="ammar-thread"}}show();if(compose){const next=panel.querySelector("#aw-compose");if(next){next.elements.direction.value=d.direction;next.elements.body.focus({preventScroll:true});const chat=panel.querySelector(".aw-chat");if(chat)chat.scrollTop=chat.scrollHeight}}syncPhone()}catch(err){error=err.message;const p=document.createElement("p");p.className="aw-error";p.textContent=error;form.prepend(p);if(!compose)draft=d}finally{saving=false;if(sb)sb.disabled=false;const current=panel.querySelector('[type="submit"]');if(current)current.disabled=false}
  });
  mq.addEventListener("change",()=>{if(!mq.matches){appearancePreview=null;applyAppearance();syncPhone()}show()});
- return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin&&mq.matches,selectApp(id){selected=id;parent=null;draft=null;show()},quick(app,kind){selected=app;parent=null;draft=newDraft(kind);show()},reset(){selected=null;parent=null;draft=null;preview=false;appearancePreview=null;applyAppearance();show()}};
+ return {show,active:()=>mq.matches&&admin,preview:()=>preview&&admin&&mq.matches,pendingRows:()=>Array.from(pendingSends.values()).map(q=>q.row),hasPending:()=>pendingSends.size>0,selectApp(id){if(pendingSends.size)return;selected=id;parent=null;draft=null;show()},quick(app,kind){if(pendingSends.size)return;selected=app;parent=null;draft=newDraft(kind);show()},reset(){pendingSends.clear();selected=null;parent=null;draft=null;preview=false;appearancePreview=null;applyAppearance();show()}};
 }
   const work=workspace();
   document.addEventListener("click",e=>{if(e.target.closest('[data-action="dark-mode"]')){e.preventDefault();e.stopImmediatePropagation();localTheme=darkMode?"light":"dark";appearancePreview=null;applyAppearance();render();}},true);
@@ -577,6 +635,7 @@ function workspace(){
     return origBack();
   };
   async function signOut(){
+    if(work.hasPending()){notice="Finish saving or retry failed messages before signing out.";return}
     if(refreshTask)try{await refreshTask}catch{};let old=session;if(old)try{old=await ensureFreshSession()}catch{};session=null;admin=false;allRows=[];editing=null;forgetSession();media.clearOwner();
     if(old)try{await req("/auth/v1/logout?scope=local",{method:"POST",token:old.access_token})}catch{}
     state.view=null;notice="Signed out.";work.reset();render();
