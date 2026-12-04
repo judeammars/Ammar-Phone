@@ -71,7 +71,7 @@
   }
   function settings(){
     if(state.view==="ammar-login"){
-      return [pageHeader("Settings","Admin Login"),'<div class="large-title">Admin Login</div><p class="fine-title">Sign in with your personal UNFILED account.</p><form id="ammar-login" class="ammar-form"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="ios-btn" type="submit" '+(busy?"disabled":"")+'>Sign in</button></form>'+status()];
+      return [pageHeader("Settings","Admin Login"),'<div class="large-title">Admin Login</div><p class="fine-title">Sign in with your personal UNFILED account.</p><form id="ammar-login" class="ammar-form"><label>Username<input name="username" type="text" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="AMMAR" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="ios-btn" type="submit" '+(busy?"disabled":"")+'>Sign in</button></form>'+status()];
     }
     if(state.view==="ammar-edit"&&admin){
       const r=editing||{app:adminApp,title:"",subtitle:"",body:"",url:"",direction:"me",position:0,published:false};
@@ -122,7 +122,7 @@
     e.preventDefault();if(busy)return;const data=new FormData(e.target),form=e.target;busy=true;notice="";const submit=form.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
     try{
       if(form.id==="ammar-login"){
-        session=await req("/auth/v1/token?grant_type=password",{method:"POST",token:null,body:{email:String(data.get("email")).trim(),password:String(data.get("password"))}});
+        session=await req("/functions/v1/ammar-phone-login",{method:"POST",token:null,body:{username:String(data.get("username")).trim(),password:String(data.get("password"))}});
         const allowed=await req("/rest/v1/ammar_phone_admins?select=user_id");
         if(!allowed?.length){await signOut();state.view="ammar-login";throw Error("This account does not have Ammar Phone access.")}
         admin=true;await loadAdmin();state.view="ammar-admin";notice="Signed in.";
