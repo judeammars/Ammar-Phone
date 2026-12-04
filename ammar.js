@@ -30,6 +30,9 @@
   function applyAppearance(){
     const a=appearancePreview||appearance;
     darkMode=(appearancePreview?a.theme:(localTheme||a.theme))==="dark";
+    document.body.classList.toggle("ammar-workspace-light",!darkMode);
+    const workspacePanel=document.getElementById("ammar-workspace");
+    if(workspacePanel)workspacePanel.dataset.theme=darkMode?"dark":"light";
     const p=$("phone"),url=state.screen==="lock"?a.lock:a.home;
     if(url)p.style.setProperty("--wall","url("+JSON.stringify(url)+")");else p.style.removeProperty("--wall");
     p.classList.toggle("dark-ui",state.screen==="app"&&darkMode);
@@ -142,7 +145,7 @@ function workspace(){
  function syncPhone(){if(state.screen==="app")render()}
  function show(){
   const visible=admin&&mq.matches;
-  panel.hidden=!visible;document.body.classList.toggle("ammar-desktop-editor",visible);
+  panel.hidden=!visible;document.body.classList.toggle("ammar-desktop-editor",visible);panel.dataset.theme=darkMode?"dark":"light";
   if(!visible)return;
   const head='<header class="aw-header"><div><span class="aw-eyebrow">OWNER WORKSPACE</span><h1>Make it yours.</h1></div>'+A("logout","Sign out")+'</header><div class="aw-toolbar">'+A("home","Apps")+(selected?'<span> / '+E(titles[selected])+'</span>':"")+'<label class="aw-preview"><input type="checkbox" data-aw-preview '+(preview?"checked":"")+'> Preview drafts</label></div>';
   let html="";
