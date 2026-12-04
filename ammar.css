@@ -125,3 +125,103 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone.in-app.dark-ui .ammar-playback-controls,#phone.in-app.dark-ui .ammar-playback-composer{background:#1c1c1e;color:#a1a1aa;border-color:#343438}
 #phone.in-app.dark-ui #ammar-auto-typing{background:#252528;color:#f5f5f7;border-color:#414146}
 #phone .ammar-playback-controls:has(button:disabled){padding-bottom:16px}
+
+
+/* Keyboard visuals ported directly from Nakula Phone, scoped to Ammar's scripted Messages. */
+#phone.in-app .au-visual-keyboard{
+  box-sizing:border-box;flex:none;width:100%;
+  height:clamp(185px,30dvh,252px);
+  min-height:0;display:flex;flex-direction:column;gap:6px;
+  padding:3px 4px max(12px,env(safe-area-inset-bottom,0px));
+  background:#d0d3dc;color:#17191d;
+  border-top:1px solid #c5c7ce;
+  user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+#phone.in-app .keyboard-visible .harley-au-composer{padding-bottom:7px;border-top-color:#ededf0}
+#phone.in-app .keyboard-visible .convo-scroll{padding-bottom:8px}
+#phone.in-app .au-key-row{
+  flex:1;min-height:0;display:flex;justify-content:center;gap:4px;
+  width:100%;align-items:stretch
+}
+#phone.in-app .au-middle-row{padding:0 16px}
+#phone.in-app .au-key{
+  appearance:none;-webkit-appearance:none;
+  display:grid;place-items:center;min-width:0;flex:1;
+  border:0;border-radius:5px;background:#fcfcff;color:#18191e;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+  font-size:clamp(16px,5.4vw,22px);font-weight:400;
+  line-height:1;white-space:nowrap;
+  box-shadow:0 1px 0 rgba(66,70,82,.28),0 1px 1px #adb0ba5a;
+  padding:0;transition:background-color .08s,transform .08s;
+  touch-action:manipulation
+}
+#phone.in-app .au-key.au-key-pressed,
+#phone.in-app .au-key:active{
+  background:#aeb4c1;transform:translateY(2px);
+  box-shadow:inset 0 1px 2px #6c727f60
+}
+#phone.in-app .au-key-modifier{
+  background:#adb5c1;color:#303641;font-size:15px
+}
+#phone.in-app .au-key-row-third .au-key-modifier{flex:1.25}
+#phone.in-app .au-key svg{width:21px;height:21px}
+#phone.in-app .au-key-row-bottom{gap:5px}
+#phone.in-app .au-key-row-bottom .au-key{
+  font-size:14px;font-weight:450
+}
+#phone.in-app .au-key-row-bottom .au-key-space{
+  flex:5;background:#f9faff;font-size:13px
+}
+#phone.in-app .au-key-row-bottom .au-key-globe{flex:.9;font-size:21px}
+#phone.in-app .au-key-row-bottom .au-key-numbers{flex:1.1}
+#phone.in-app .au-key-row-bottom .au-key-return{flex:1.7;color:#38404c}
+#phone.in-app .au-keyboard-footer{height:5px;flex:none}
+@media(max-height:710px){
+ #phone.in-app .au-visual-keyboard{height:clamp(166px,27dvh,198px);gap:4px}
+ #phone.in-app .au-keyboard-footer{height:3px}
+}
+@media(max-width:350px){
+ #phone.in-app .au-middle-row{padding:0 12px}
+ #phone.in-app .au-key-row{gap:3px}
+ #phone.in-app .au-key{font-size:18px}
+}
+#phone.in-app.dark-ui .au-visual-keyboard{
+  background:#24262c;
+  color:#fff;
+  border-top-color:#32343b;
+}
+#phone.in-app.dark-ui .au-key{
+  background:#4b4c52;
+  color:#fff;
+  box-shadow:0 1px 0 rgba(0,0,0,.65);
+}
+#phone.in-app.dark-ui .au-key.au-key-pressed,
+#phone.in-app.dark-ui .au-key:active{
+  background:#747780;box-shadow:inset 0 1px 2px #1b1c22aa;
+}
+#phone.in-app.dark-ui .au-key-modifier,
+#phone.in-app.dark-ui .au-key-row-bottom .au-key-return,
+#phone.in-app.dark-ui .au-key-row-bottom .au-key-numbers,
+#phone.in-app.dark-ui .au-key-row-bottom .au-key-globe{
+  background:#36383f;color:#ebebee;
+}
+#phone.in-app.dark-ui .au-key-row-bottom .au-key-space{background:#4b4c52;color:#fff}
+#phone .conversation .ammar-playback-composer{gap:8px;padding:7px 14px 22px;min-height:0}
+#phone .conversation .ammar-playback-composer.ammar-keyboard-visible{padding-bottom:7px}
+#phone .conversation .ammar-auto-plus{width:29px;height:29px;flex:none;border-radius:50%;display:grid;place-items:center;background:#e5e5ea;color:#777780}
+#phone .conversation .ammar-auto-plus svg{width:18px;height:18px}
+#phone .conversation .ammar-auto-send{width:29px;height:29px;flex:none;border-radius:50%;display:grid;place-items:center;background:#9ac7ff;color:#fff}
+#phone .conversation .ammar-auto-send.ready{background:#007aff}
+#phone .conversation .ammar-auto-send svg{width:20px;height:20px}
+#phone #ammar-auto-typing:empty::before{content:attr(data-placeholder);color:#94949c}
+#phone .ammar-typing-dots{display:flex;justify-content:center;align-items:center;gap:5px;width:57px;min-height:32px;border-radius:18px;background:#e5e5ea}
+#phone .ammar-typing-dots i{width:6px;height:6px;border-radius:50%;background:#999ca1;animation:ammar-typing-bounce .9s infinite alternate}
+#phone .ammar-typing-dots i:nth-child(2){animation-delay:.15s}
+#phone .ammar-typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes ammar-typing-bounce{to{opacity:.3;transform:translateY(-2px)}}
+#phone.in-app.dark-ui .ammar-typing-dots{background:#2c2c2e}
+#phone.in-app.dark-ui .ammar-auto-plus{background:#36383f;color:#b7b7c0}
+#phone .ammar-playback-controls:has(+.ammar-keyboard-visible){padding-bottom:5px}
+#phone .au-visual-keyboard{pointer-events:none}
+@media(max-height:600px){#phone.in-app .au-visual-keyboard{height:clamp(130px,25dvh,166px)}}
