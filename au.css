@@ -1,0 +1,3658 @@
+/* iMessage light appearance for Nakula Shankara Bumi Phone AU. */
+.harley-au-notification{
+ position:absolute;z-index:91;top:59px;left:12px;right:12px;display:flex;align-items:flex-start;
+ padding:8px 9px;border-radius:18px;background:rgba(42,43,51,.91);color:white;
+ border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 36px #0008;
+ backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+ opacity:0;pointer-events:none;transform:translateY(-16px);transition:opacity .26s,transform .28s
+}
+.harley-au-notification.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+.harley-au-notif-body{flex:1;min-width:0;display:flex;gap:10px;align-items:flex-start;border:0;background:none;color:inherit;text-align:left;padding:2px 0}
+.harley-au-notif-body>span:last-child{display:flex;flex-direction:column;min-width:0;gap:3px;flex:1}
+.harley-au-notif-body small{font-size:10px;letter-spacing:.05em;color:#c9c9d3}
+.harley-au-notif-body strong{font-size:14px}
+.harley-au-notif-body>span:last-child>span{font-size:12px;max-height:37px;overflow:hidden;line-height:1.3}
+.harley-au-notif-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#2fc85d;color:white;font-size:22px;flex:none}
+.harley-au-notif-close{border:0;background:#ffffff1c;color:#fff;width:25px;height:25px;border-radius:50%;font-size:18px;flex:none}
+
+/* Override stored dark-mode settings for the entire Messages app. */
+#phone.in-app.harley-au-mode .page,
+#phone.in-app.harley-au-mode .page-content{background:#fff;color:#151515}
+#phone.in-app.harley-au-mode .page-head{
+ background:rgba(250,250,252,.98);border-bottom:1px solid #e9e9ed;
+ color:#1c1c1e;min-height:70px;padding:0 13px;gap:4px
+}
+#phone.in-app.harley-au-mode .statusbar{color:#111!important}
+#phone.in-app.harley-au-mode .home-bar{background:#1d1d1f!important}
+#phone.in-app.harley-au-mode .large-title{color:#141416}
+#phone.in-app.harley-au-mode .page-head .plain-btn,
+#phone.in-app.harley-au-mode .page-head .round-action{color:#007aff}
+#phone.in-app.harley-au-mode .ios-search{background:#ededf0;color:#8e8e93}
+#phone.in-app.harley-au-mode .ios-search input{color:#17171b;background:transparent}
+#phone.in-app.harley-au-mode .smallcaps{color:#8e8e93}
+#phone.in-app.harley-au-mode .thread{background:#fff;color:#111;min-height:82px}
+#phone.in-app.harley-au-mode .thread:after{background:#e8e8ed}
+#phone.in-app.harley-au-mode .thread:hover{background:#f7f7f9}
+#phone.in-app.harley-au-mode .thread-name{color:#111}
+#phone.in-app.harley-au-mode .thread-preview,
+#phone.in-app.harley-au-mode .thread-date{color:#85858b}
+.harley-au-role{font-size:10px;color:#a1a1aa;display:block;margin-top:3px}
+.harley-au-avatar.harley{background:linear-gradient(135deg,#8cabb4,#3a6470)}
+.harley-au-avatar.adnan{background:linear-gradient(135deg,#929aab,#4c5b76)}
+.harley-au-avatar.damar{background:linear-gradient(135deg,#ab9a8c,#736154)}
+.harley-au-avatar.nirmala{background:linear-gradient(135deg,#9db0cf,#5f75a0)}
+
+/* iOS-style white conversation and blue/gray message bubbles. */
+#phone.in-app.harley-au-mode .conversation{background:#fff;color:#1c1c1e}
+#phone.in-app.harley-au-mode .convo-scroll{
+ background:#fff;padding:17px 13px 13px;overscroll-behavior:contain;
+ scrollbar-width:none
+}
+#phone.in-app.harley-au-mode .date-divider{color:#98989d;font-weight:500;margin:5px 0 20px}
+#phone.in-app.harley-au-mode .bubble-row{margin:7px 0}
+#phone.in-app.harley-au-mode .bubble{
+ background:#e9e9eb;color:#151515;max-width:83%;
+ border-radius:19px;padding:9px 13px;font-size:15px;
+ line-height:1.37;font-weight:400;letter-spacing:-.012em;
+ box-shadow:none
+}
+#phone.in-app.harley-au-mode .bubble-row.me .bubble{
+ background:#007aff;color:#fff;border-bottom-right-radius:6px
+}
+#phone.in-app.harley-au-mode .bubble-row.them .bubble{border-bottom-left-radius:6px}
+#phone.in-app.harley-au-mode .convo-foot{border:none;background:#fff}
+#phone.in-app.harley-au-mode .convo-local{display:none}
+#phone.in-app.harley-au-mode .chat-input{
+ background:transparent;color:#161616;border:0;outline:0;box-shadow:none;
+ font-size:15px;min-height:36px;max-height:104px;line-height:20px;
+ padding:8px 38px 7px 13px;margin:0;resize:none;overflow-y:auto;
+ -webkit-appearance:none;appearance:none;user-select:none
+}
+#phone.in-app.harley-au-mode .chat-input::placeholder{color:#a4a4aa}
+#phone.in-app.harley-au-mode .chat-input[readonly]{cursor:text}
+#phone.in-app.harley-au-mode .harley-au-composer{
+ display:flex;flex:none;align-items:flex-end;gap:9px;
+ padding:8px 12px max(13px,env(safe-area-inset-bottom,0px));width:100%;
+ border-top:1px solid #f4f4f6
+}
+.harley-au-plus{
+ display:grid;place-items:center;flex:none;width:31px;height:31px;
+ background:#eeeeef;border-radius:50%;color:#74747a;margin-bottom:3px
+}
+.harley-au-plus svg{width:19px;height:19px}
+.harley-au-textbox{
+ flex:1;min-width:0;position:relative;display:flex;align-items:center;
+ border-radius:22px;border:1px solid #dedee2;background:#fff;overflow:hidden
+}
+#phone.in-app.harley-au-mode .harley-au-textbox .chat-input{flex:1;width:100%}
+.harley-au-camera{
+ position:absolute;right:9px;bottom:7px;display:grid;place-items:center;
+ color:#a0a1a7;pointer-events:none
+}
+.harley-au-camera svg{width:24px;height:24px}
+.harley-au-mic{
+ flex:none;display:grid;place-items:center;
+ width:26px;height:34px;color:#8d8d93;margin-bottom:1px
+}
+.harley-au-mic svg{width:22px;height:23px}
+#phone.in-app.harley-au-mode .harley-au-composer .send-btn{
+ display:none;place-items:center;flex:none;
+ width:31px;height:31px;background:#007aff;color:#fff;
+ border:none;border-radius:50%;margin:0 0 3px 0;padding:0
+}
+#phone.in-app.harley-au-mode .harley-au-composer .send-btn svg{width:20px;height:20px}
+#phone.in-app.harley-au-mode .harley-au-composer.has-reply .send-btn{display:grid}
+#phone.in-app.harley-au-mode .harley-au-composer.has-reply .harley-au-mic,
+#phone.in-app.harley-au-mode .harley-au-composer.has-reply .harley-au-camera{display:none}
+#phone.in-app.harley-au-mode .harley-au-composer .send-btn:disabled{background:#9ac7ff;color:#fff}
+
+/* Top conversation navigation, avatar, FaceTime and phone icons. */
+#phone.in-app.harley-au-mode .harley-au-back{
+ display:flex;align-items:center;gap:1px;min-width:0;flex:none;
+ border:none;background:none;color:#007aff;font-size:13px;
+ padding:9px 0;line-height:1
+}
+.harley-au-back svg{width:22px;height:24px}
+.harley-au-head{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ min-width:0;flex:1;gap:3px;padding:3px 2px
+}
+.harley-au-head-avatar{
+ width:34px;height:34px;display:grid;place-items:center;border-radius:50%;
+ color:white;font-size:12px;font-weight:600;
+ background:linear-gradient(145deg,#8fadb7,#3a6470)
+}
+.harley-au-head-name{
+ color:#171719;display:flex;align-items:center;justify-content:center;
+ font-size:12px;line-height:1.1;font-weight:600;
+ max-width:160px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+.harley-au-chevron{font-size:15px;color:#a8a8ad;font-weight:400;margin-left:4px}
+.harley-au-head-actions{
+ display:flex;align-items:center;justify-content:flex-end;
+ flex:none;gap:12px;color:#007aff
+}
+.harley-au-head-actions span{display:grid;place-items:center}
+.harley-au-head-actions svg{width:21px;height:21px}
+#phone.in-app.harley-au-mode .harley-au-dots{
+ display:flex;gap:5px;justify-content:center;align-items:center;
+ width:57px;min-height:32px
+}
+.harley-au-dots i{width:6px;height:6px;background:#999ca1;border-radius:50%;animation:harley-au-bounce .9s infinite alternate}
+.harley-au-dots i:nth-child(2){animation-delay:.15s}
+.harley-au-dots i:nth-child(3){animation-delay:.3s}
+@keyframes harley-au-bounce{to{opacity:.3;transform:translateY(-2px)}}
+
+@media(max-width:385px){
+ #phone.in-app.harley-au-mode .page-head{padding:0 8px}
+ #phone.in-app.harley-au-mode .harley-au-back span{display:none}
+ .harley-au-head-actions{gap:8px}
+ .harley-au-head-name{font-size:11px}
+ #phone.in-app.harley-au-mode .bubble{font-size:14px}
+ #phone.in-app.harley-au-mode .harley-au-composer{gap:7px;padding-left:9px;padding-right:9px}
+ .harley-au-notification{left:8px;right:8px}
+}
+
+
+/* Interactive iPhone keyboard */
+#phone.in-app.harley-au-mode .au-visual-keyboard{
+  box-sizing:border-box;flex:none;width:100%;
+  height:clamp(185px,30dvh,252px);
+  min-height:0;display:flex;flex-direction:column;gap:6px;
+  padding:3px 4px max(12px,env(safe-area-inset-bottom,0px));
+  background:#d0d3dc;color:#17191d;
+  border-top:1px solid #c5c7ce;
+  user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+#phone.in-app.harley-au-mode .keyboard-visible .harley-au-composer{padding-bottom:7px;border-top-color:#ededf0}
+#phone.in-app.harley-au-mode .keyboard-visible .convo-scroll{padding-bottom:8px}
+#phone.in-app.harley-au-mode .au-key-row{
+  flex:1;min-height:0;display:flex;justify-content:center;gap:4px;
+  width:100%;align-items:stretch
+}
+#phone.in-app.harley-au-mode .au-middle-row{padding:0 16px}
+#phone.in-app.harley-au-mode .au-key{
+  appearance:none;-webkit-appearance:none;
+  display:grid;place-items:center;min-width:0;flex:1;
+  border:0;border-radius:5px;background:#fcfcff;color:#18191e;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+  font-size:clamp(16px,5.4vw,22px);font-weight:400;
+  line-height:1;white-space:nowrap;
+  box-shadow:0 1px 0 rgba(66,70,82,.28),0 1px 1px #adb0ba5a;
+  padding:0;transition:background-color .08s,transform .08s;
+  touch-action:manipulation
+}
+#phone.in-app.harley-au-mode .au-key.au-key-pressed,
+#phone.in-app.harley-au-mode .au-key:active{
+  background:#aeb4c1;transform:translateY(2px);
+  box-shadow:inset 0 1px 2px #6c727f60
+}
+#phone.in-app.harley-au-mode .au-key-modifier{
+  background:#adb5c1;color:#303641;font-size:15px
+}
+#phone.in-app.harley-au-mode .au-key-row-third .au-key-modifier{flex:1.25}
+#phone.in-app.harley-au-mode .au-key svg{width:21px;height:21px}
+#phone.in-app.harley-au-mode .au-key-row-bottom{gap:5px}
+#phone.in-app.harley-au-mode .au-key-row-bottom .au-key{
+  font-size:14px;font-weight:450
+}
+#phone.in-app.harley-au-mode .au-key-row-bottom .au-key-space{
+  flex:5;background:#f9faff;font-size:13px
+}
+#phone.in-app.harley-au-mode .au-key-row-bottom .au-key-globe{flex:.9;font-size:21px}
+#phone.in-app.harley-au-mode .au-key-row-bottom .au-key-numbers{flex:1.1}
+#phone.in-app.harley-au-mode .au-key-row-bottom .au-key-return{flex:1.7;color:#38404c}
+#phone.in-app.harley-au-mode .au-keyboard-footer{height:5px;flex:none}
+@media(max-height:710px){
+ #phone.in-app.harley-au-mode .au-visual-keyboard{height:clamp(166px,27dvh,198px);gap:4px}
+ #phone.in-app.harley-au-mode .au-keyboard-footer{height:3px}
+}
+@media(max-width:350px){
+ #phone.in-app.harley-au-mode .au-middle-row{padding:0 12px}
+ #phone.in-app.harley-au-mode .au-key-row{gap:3px}
+ #phone.in-app.harley-au-mode .au-key{font-size:18px}
+}
+
+
+/* Rounded iMessage bubble redesign: Nakula AU */
+#phone.in-app.harley-au-mode .convo-scroll{
+  padding-left:16px;
+  padding-right:16px;
+}
+#phone.in-app.harley-au-mode .bubble-row{
+  margin:10px 0;
+  align-items:flex-end;
+}
+#phone.in-app.harley-au-mode .bubble{
+  position:relative;
+  max-width:85%;
+  width:max-content;
+  padding:13px 16px;
+  font-size:15px;
+  line-height:1.44;
+  letter-spacing:-.01em;
+  font-weight:400;
+  border-radius:23px;
+  word-break:normal;
+  overflow-wrap:anywhere;
+  box-shadow:none;
+}
+#phone.in-app.harley-au-mode .bubble-row.them .bubble{
+  color:#171719;
+  background:#e5e5e7;
+  border-radius:23px 23px 23px 7px;
+}
+#phone.in-app.harley-au-mode .bubble-row.me .bubble{
+  color:#fff;
+  background:#10a8f6;
+  border-radius:23px 23px 7px 23px;
+}
+#phone.in-app.harley-au-mode .bubble-row .bubble::before,
+#phone.in-app.harley-au-mode .bubble-row .bubble::after{
+  content:"";
+  position:absolute;
+  bottom:0;
+  pointer-events:none;
+}
+#phone.in-app.harley-au-mode .bubble-row.them .bubble::before{
+  left:-7px;
+  width:17px;
+  height:19px;
+  background:#e5e5e7;
+  border-bottom-right-radius:15px;
+}
+#phone.in-app.harley-au-mode .bubble-row.them .bubble::after{
+  left:-11px;
+  width:11px;
+  height:21px;
+  background:#fff;
+  border-bottom-right-radius:13px;
+}
+#phone.in-app.harley-au-mode .bubble-row.me .bubble::before{
+  right:-7px;
+  width:17px;
+  height:19px;
+  background:#10a8f6;
+  border-bottom-left-radius:15px;
+}
+#phone.in-app.harley-au-mode .bubble-row.me .bubble::after{
+  right:-11px;
+  width:11px;
+  height:21px;
+  background:#fff;
+  border-bottom-left-radius:13px;
+}
+/* iMessage bubble grouping now uses explicit timestamp-aware classes from au.js. */
+@media(max-width:385px){
+  #phone.in-app.harley-au-mode .convo-scroll{padding-left:14px;padding-right:14px}
+  #phone.in-app.harley-au-mode .bubble{font-size:14px;padding:12px 14px;max-width:86%}
+}
+
+
+/* Liquid glass iMessage navigation: allow bubbles to scroll beneath header. */
+/* Position the translucent navbar over the scroll container, rather than above it,
+   so the moving message bubbles are actually visible through the blur. */
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation{
+  position:absolute;
+  isolation:isolate;
+  padding-top:0;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .page-head{
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:133px;
+  min-height:133px;
+  padding-top:55px;
+  z-index:45;
+  display:flex;
+  align-items:center;
+  background:linear-gradient(180deg,
+    rgba(255,255,255,.82) 0%,
+    rgba(248,250,255,.67) 48%,
+    rgba(246,249,255,.43) 100%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  backdrop-filter:blur(20px) saturate(180%);
+  border:0;
+  border-bottom:1px solid rgba(199,208,226,.26);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.82),0 5px 24px rgba(27,54,89,.06);
+  transform:translateZ(0);
+  -webkit-transform:translateZ(0);
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .page-head::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(117deg,rgba(255,255,255,.28),rgba(255,255,255,0) 53%,rgba(255,255,255,.15));
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .page-head::after{
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  top:100%;
+  left:0;
+  right:0;
+  height:14px;
+  background:linear-gradient(to bottom,rgba(249,251,255,.28),rgba(255,255,255,0));
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .page-content{
+  position:relative;
+  min-height:0;
+  overflow:hidden;
+  padding-top:0!important;
+  background:#fff;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll{
+  padding-top:151px;
+  scroll-padding-top:151px;
+  -webkit-overflow-scrolling:touch;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .harley-au-head,
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .harley-au-head-actions,
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .harley-au-back{
+  position:relative;
+  z-index:1;
+}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  #phone.in-app.harley-au-mode #app-screen.page.in-conversation .page-head{
+    background:rgba(250,251,254,.94);
+  }
+}
+@media (prefers-reduced-transparency: reduce){
+  #phone.in-app.harley-au-mode #app-screen.page.in-conversation .page-head{
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:rgba(250,251,254,.96);
+  }
+}
+
+
+/* iOS unread badge on the Messages dock icon. */
+#phone .dock .app-button[data-app="messages"]{
+  position:relative;
+  overflow:visible;
+}
+#phone .dock .app-button[data-app="messages"] .app-icon{
+  overflow:hidden;
+}
+#phone .dock .harley-au-unread-badge{
+  position:absolute;
+  z-index:8;
+  top:-10px;
+  right:-9px;
+  display:grid;
+  place-items:center;
+  width:25px;
+  height:25px;
+  border-radius:999px;
+  background:#ff3b30;
+  color:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+  font-size:15px;
+  line-height:1;
+  font-weight:500;
+  letter-spacing:-.02em;
+  border:1.5px solid rgba(255,255,255,.82);
+  box-shadow:0 2px 7px rgba(0,0,0,.18);
+  pointer-events:none;
+}
+#phone .dock .harley-au-unread-badge.is-hidden{display:none}
+
+
+/* Harley Mahira's uploaded portrait: inlined WebP, no extra server dependency */
+#phone.in-app.harley-au-mode .harley-au-avatar.harley,
+#phone.in-app.harley-au-mode .harley-au-head-avatar.harley {
+  background-image: url("data:image/webp;base64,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") !important;
+  background-position: 50% 44% !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  color: transparent !important;
+  font-size: 0 !important;
+}
+
+
+/* Native-style unread chat row, iOS Messages. */
+#phone.in-app.harley-au-mode .thread{
+  position:relative;
+  min-height:84px;
+  padding-left:32px;
+  padding-right:14px;
+  gap:12px;
+  align-items:center;
+}
+#phone.in-app.harley-au-mode .thread::after{left:95px;right:14px}
+#phone.in-app.harley-au-mode .thread .thread-main{min-width:0;flex:1}
+#phone.in-app.harley-au-mode .thread .thread-line{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+}
+#phone.in-app.harley-au-mode .thread .thread-name{
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:16px;font-weight:600;
+}
+#phone.in-app.harley-au-mode .thread .thread-date{
+  flex:none;white-space:nowrap;margin-left:auto;font-size:12px;
+  font-weight:400;color:#96969d;
+}
+#phone.in-app.harley-au-mode .thread .thread-preview{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  white-space:normal;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  overflow-wrap:anywhere;
+  line-height:1.34;
+  font-size:13px;
+  color:#777982;
+  margin-top:5px;
+  font-weight:400;
+}
+#phone.in-app.harley-au-mode .thread .thread-unread{
+  position:absolute;
+  left:9px;
+  top:50%;
+  transform:translateY(-50%);
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#0a84ff;
+  box-shadow:none;
+  pointer-events:none;
+}
+#phone.in-app.harley-au-mode .thread.is-unread .thread-name{
+  color:#111114;
+  font-weight:750;
+}
+#phone.in-app.harley-au-mode .thread.is-unread .thread-preview{
+  color:#24242b;
+  font-weight:650;
+}
+#phone.in-app.harley-au-mode .thread.is-unread .thread-date{
+  color:#777982;
+  font-weight:600;
+}
+@media(max-width:350px){
+  #phone.in-app.harley-au-mode .thread{padding-left:29px;gap:9px}
+  #phone.in-app.harley-au-mode .thread .thread-name{font-size:14px}
+  #phone.in-app.harley-au-mode .thread .thread-preview{font-size:12px}
+  #phone.in-app.harley-au-mode .thread .thread-unread{left:7px}
+}
+
+/* Adnan W. uploaded monochrome portrait, framed for iMessage avatars. */
+#phone.in-app.harley-au-mode .harley-au-avatar.adnan,
+#phone.in-app.harley-au-mode .harley-au-head-avatar.adnan{
+ background-image:url("data:image/webp;base64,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") !important;
+ background-position:50% 46% !important;
+ background-size:cover !important;
+ background-repeat:no-repeat !important;
+ color:transparent !important;
+ font-size:0 !important;
+}
+#phone.in-app.harley-au-mode .harley-au-head-name{
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* Unknown caller cinematic iPhone overlay (fictional AU). */
+
+/* Unknown caller cinematic iPhone overlay (fictional AU). */
+#nakula-unknown-call[hidden],#nakula-unknown-call [hidden]{display:none!important}
+#nakula-unknown-call{
+ position:absolute;inset:0;z-index:140;
+ display:flex;flex-direction:column;overflow:hidden;
+ color:#fff;text-align:center;
+ background:radial-gradient(ellipse 90% 46% at 50% 26%,rgba(111,121,136,.26) 0%,transparent 72%),
+ linear-gradient(180deg,#383c43 0%,#191c24 42%,#080a12 100%);
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+}
+#nakula-unknown-call::before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.28;
+ background:radial-gradient(ellipse 85% 36% at 52% 88%,rgba(68,77,105,.48),transparent);
+}
+#nakula-unknown-call .nakula-call-top{
+ position:relative;padding:22px 24px 0;display:flex;justify-content:space-between;
+ font-size:13px;letter-spacing:.025em;color:rgba(255,255,255,.78);
+}
+#nakula-unknown-call .nakula-call-signal{font-size:13px;letter-spacing:2px}
+#nakula-unknown-call .nakula-call-content{
+ position:relative;display:flex;flex-direction:column;align-items:center;
+ padding:0 28px;flex:1;justify-content:flex-start;
+}
+#nakula-unknown-call .nakula-call-avatar{
+ width:86px;height:86px;border-radius:50%;display:grid;place-items:center;
+ background:linear-gradient(135deg,#80858f,#575d67);margin:clamp(55px,12vh,105px) auto 21px;
+}
+#nakula-unknown-call .nakula-call-avatar svg{width:56px;height:56px;opacity:.82}
+#nakula-unknown-call .nakula-call-name{font-size:clamp(34px,10vw,43px);letter-spacing:-.05em;font-weight:500;line-height:1.1}
+#nakula-unknown-call .nakula-call-status{margin-top:11px;font-size:15px;color:#c4c8d0;font-weight:400}
+#nakula-unknown-call .nakula-call-voice{display:none;align-items:center;justify-content:center;gap:5px;margin-top:40px;height:32px}
+#nakula-unknown-call.is-connected .nakula-call-voice{display:flex}
+#nakula-unknown-call .nakula-call-voice i{width:4px;height:12px;border-radius:5px;background:#bac3d1;animation:nakula-call-wave 1.1s infinite ease-in-out}
+#nakula-unknown-call .nakula-call-voice i:nth-child(2){animation-delay:.2s}
+#nakula-unknown-call .nakula-call-voice i:nth-child(3){animation-delay:.37s}
+#nakula-unknown-call .nakula-call-voice i:nth-child(4){animation-delay:.11s}
+#nakula-unknown-call .nakula-call-voice i:nth-child(5){animation-delay:.28s}
+@keyframes nakula-call-wave{0%,100%{height:7px;opacity:.35}50%{height:27px;opacity:1}}
+#nakula-unknown-call .nakula-call-caption{
+ margin-top:24px;max-width:300px;min-height:4.5em;
+ font-size:17px;line-height:1.45;font-weight:450;
+ text-shadow:0 2px 15px rgba(0,0,0,.65);
+ opacity:0;transform:translateY(5px);transition:opacity .22s,transform .22s;
+}
+#nakula-unknown-call .nakula-call-caption.is-visible{opacity:1;transform:translateY(0)}
+#nakula-unknown-call .nakula-call-actions{
+ position:relative;display:flex;align-items:flex-end;justify-content:space-between;
+ width:min(100%,320px);margin:0 auto clamp(62px,10vh,112px);padding:0 34px;
+}
+#nakula-unknown-call .nakula-call-actions button{
+ display:flex;flex-direction:column;align-items:center;gap:11px;
+ border:0;background:transparent;color:#fff;font-size:13px;cursor:pointer;
+}
+#nakula-unknown-call .nakula-call-icon,
+#nakula-unknown-call .nakula-call-accept svg{
+ width:66px;height:66px;border-radius:50%;
+ display:grid;place-items:center;color:white;background:#f0484c;
+ font-size:35px;font-weight:300;
+}
+#nakula-unknown-call .nakula-call-accept svg{background:#35c760;padding:20px;box-sizing:border-box}
+#nakula-unknown-call .nakula-call-hangup{
+ position:relative;align-self:center;margin-bottom:clamp(62px,10vh,110px);
+ background:#e4444a;color:#fff;border:0;border-radius:40px;
+ padding:13px 36px;font-size:15px;font-weight:600;cursor:pointer;
+}
+#nakula-unknown-call:not(.is-connected) .nakula-call-caption{display:none}
+#nakula-unknown-call.is-connected .nakula-call-avatar{
+ margin-top:clamp(46px,8vh,72px);width:74px;height:74px;
+}
+#nakula-unknown-call.is-connected .nakula-call-name{font-size:35px}
+@media(max-height:660px){
+ #nakula-unknown-call .nakula-call-avatar{margin-top:36px}
+ #nakula-unknown-call .nakula-call-actions{margin-bottom:48px}
+ #nakula-unknown-call.is-connected .nakula-call-avatar{margin-top:30px}
+}
+@media(prefers-reduced-motion:reduce){
+ #nakula-unknown-call .nakula-call-voice i{animation:none;height:14px}
+ #nakula-unknown-call .nakula-call-caption{transition:none}
+}
+
+
+/* Unknown caller becomes visibly more agitated if Nakula hangs up mid-call. */
+#nakula-unknown-call.is-angry .nakula-call-caption{
+  color:#ffe3e3;
+  font-weight:740;
+  letter-spacing:.018em;
+  font-size:clamp(17px,4.8vw,20px);
+  line-height:1.48;
+  text-transform:uppercase;
+}
+#nakula-unknown-call.is-angry .nakula-call-voice i{
+  background:#ff8a8a;
+}
+
+
+/* Unknown-call aftermath: iPhone-style call history and discreet story continuation. */
+#phone.in-app.harley-au-mode .harley-au-avatar.unknown,
+#phone.in-app.harley-au-mode .harley-au-head-avatar.unknown{
+  background:#a2a2a7 !important;
+  background-image:none !important;
+  color:#fff !important;
+  font-size:22px !important;
+  font-weight:600;
+}
+#phone.in-app.harley-au-mode .harley-au-avatar.unknown{
+  background:#a4a4aa !important;
+  font-size:20px !important;
+}
+#phone.in-app.harley-au-mode .nakula-incident-cta{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+  padding:25px 13px 20px;
+}
+#phone.in-app.harley-au-mode .nakula-incident-cta small{
+  color:#9799a3;
+  font-size:10px;
+  font-weight:550;
+  letter-spacing:.075em;
+}
+#phone.in-app.harley-au-mode .nakula-incident-cta button{
+  color:#007aff;
+  background:#f2f5fa;
+  padding:10px 17px;
+  border-radius:19px;
+  border:1px solid #e7edf5;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+#phone.in-app.harley-au-mode .nakula-message-delivered{
+  text-align:right;
+  margin:3px 3px 12px;
+  color:#91939c;
+  font-size:11px;
+}
+#phone.in-app:not(.harley-au-mode) .nakula-phone-recents{
+  min-height:100%;
+  color:#1c1c1e;
+}
+#phone .nakula-phone-recents .large-title{
+  font-size:33px;
+  margin:12px 0 13px;
+  font-weight:740;
+  letter-spacing:-.04em;
+}
+#phone .nakula-call-filter{
+  display:flex;
+  padding:3px;
+  border-radius:11px;
+  background:#e8e8ed;
+  gap:2px;
+  margin:0 auto 19px;
+  max-width:240px;
+}
+#phone .nakula-call-filter button{
+  border:0;
+  flex:1;
+  padding:8px 13px;
+  border-radius:8px;
+  background:transparent;
+  color:#48484f;
+  font-weight:550;
+  font-size:13px;
+  cursor:pointer;
+}
+#phone .nakula-call-filter button.selected{
+  background:white;
+  color:#161619;
+  box-shadow:0 1px 4px rgba(0,0,0,.1);
+}
+#phone .nakula-call-history{
+  display:flex;
+  flex-direction:column;
+  border-top:1px solid #e8e9ee;
+}
+#phone .nakula-call-history-row{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  min-height:75px;
+  border-bottom:1px solid #eeeef1;
+}
+#phone .nakula-recents-avatar{
+  width:43px;
+  height:43px;
+  background:#d9d9dd;
+  color:#fff;
+  display:grid;
+  place-items:center;
+  font-size:23px;
+  font-weight:600;
+  border-radius:50%;
+}
+#phone .nakula-recents-main{
+  display:flex;
+  flex:1;
+  min-width:0;
+  gap:3px;
+  flex-direction:column;
+}
+#phone .nakula-recents-main strong{
+  font-size:16px;
+  color:#1c1c1e;
+  font-weight:650;
+}
+#phone .nakula-recents-main strong.missed{color:#ff3b30}
+#phone .nakula-recents-main small,
+#phone .nakula-recents-time{
+  color:#93949c;
+  font-size:12px;
+}
+#phone .nakula-recents-time{align-self:center;flex:none}
+#phone .nakula-recents-empty{
+  margin:54px 0;
+  text-align:center;
+  font-size:14px;
+  color:#92939a;
+}
+#phone .nakula-recents-contacts{
+  border:0;
+  background:none;
+  color:#007aff;
+  font-size:13px;
+  padding:20px 5px;
+  cursor:pointer;
+}
+#phone.dark-ui .nakula-phone-recents{color:#fff}
+#phone.dark-ui .nakula-call-filter{background:#313136}
+#phone.dark-ui .nakula-call-filter button{color:#b9b9c2}
+#phone.dark-ui .nakula-call-filter button.selected{color:#fff;background:#55555c}
+#phone.dark-ui .nakula-call-history{border-color:#34343a}
+#phone.dark-ui .nakula-call-history-row{border-color:#33343a}
+#phone.dark-ui .nakula-recents-main strong{color:#fff}
+#phone.dark-ui .nakula-recents-main strong.missed{color:#ff635b}
+#phone.dark-ui .nakula-recents-avatar{background:#494a54}
+
+
+/* ==========================================================
+   Nakula Phone: unified iOS Dark Appearance (default)
+   Scope: dark-ui ONLY. Appearance can still switch to Light.
+   Photos and Calculator preserve their established black UIs.
+   ========================================================== */
+#phone.in-app.dark-ui:not(.nakula-photos-mode):not(.nakula-calculator-mode) #app-screen,
+#phone.in-app.dark-ui:not(.nakula-photos-mode):not(.nakula-calculator-mode) #app-content {
+  background:#000!important;
+  color:#f5f5f7;
+  color-scheme:dark;
+}
+#phone.in-app.dark-ui:not(.nakula-photos-mode):not(.nakula-calculator-mode) #app-header{
+  background:#101012;
+  color:#f6f6f8;
+  border-color:#2c2c30;
+}
+#phone.in-app.dark-ui .statusbar{color:#fff!important}
+#phone.in-app.dark-ui .home-bar{background:#fff!important}
+#phone.in-app.dark-ui .page-head .app-title{color:#f4f4f6}
+#phone.in-app.dark-ui .page-head .plain-btn,
+#phone.in-app.dark-ui .page-head .round-action{color:#0a84ff}
+#phone.in-app.dark-ui .large-title,
+#phone.in-app.dark-ui .thread-name,
+#phone.in-app.dark-ui .row-main strong{color:#f8f8fa}
+#phone.in-app.dark-ui .fine-title,
+#phone.in-app.dark-ui .row-sub,
+#phone.in-app.dark-ui .thread-date,
+#phone.in-app.dark-ui .thread-preview,
+#phone.in-app.dark-ui .smallcaps:not(.red):not(.yellow){color:#a0a0aa}
+#phone.in-app.dark-ui .ios-search{background:#232326;color:#a9a9b2}
+#phone.in-app.dark-ui .ios-search input,
+#phone.in-app.dark-ui input:not([type=checkbox]):not([type=radio]),
+#phone.in-app.dark-ui textarea{
+  color:#f6f6f8;
+  caret-color:#0a84ff;
+}
+#phone.in-app.dark-ui input::placeholder,
+#phone.in-app.dark-ui textarea::placeholder{color:#878791}
+#phone.in-app.dark-ui .ios-row,
+#phone.in-app.dark-ui .thread{background:#1c1c1e;color:#f7f7f8;border-color:#313136}
+#phone.in-app.dark-ui .ios-row:hover,
+#phone.in-app.dark-ui .thread:hover{background:#29292d}
+#phone.in-app.dark-ui .ios-list,
+#phone.in-app.dark-ui .list-group{background:#000}
+#phone.in-app.dark-ui .list-group .ios-row{background:#1c1c1e;border-color:#313136}
+#phone.in-app.dark-ui .thread::after{background:#313136}
+#phone.in-app.dark-ui .profile-banner{background:linear-gradient(140deg,#292b32,#1d1f25);color:#fff;border:1px solid #393b45}
+#phone.in-app.dark-ui .profile-banner h2{color:#fff}
+#phone.in-app.dark-ui .profile-banner p{color:#afb1bf}
+#phone.in-app.dark-ui .profile-silhouette{background:linear-gradient(145deg,#535765,#373a46)}
+#phone.in-app.dark-ui .muted-btn{background:#2c2c2e;color:#e4e4e8}
+#phone.in-app.dark-ui .note-title-input,
+#phone.in-app.dark-ui .note-editor,
+#phone.in-app.dark-ui .note-text{background:transparent;color:#f6f6f8}
+#phone.in-app.dark-ui .field-note{color:#a3a3ac}
+#phone.in-app.dark-ui .playlist-header{background:#1c1c1e;border:1px solid #303035}
+#phone.in-app.dark-ui .playlist-header strong{color:#f7f7f8}
+#phone.in-app.dark-ui .playlist-header span{color:#acaeb8}
+#phone.in-app.dark-ui .nakula-curated-row{border-bottom:1px solid #303036}
+#phone.in-app.dark-ui .nakula-curated-row .track-info strong{color:#f8f8fa}
+#phone.in-app.dark-ui .nakula-curated-row .track-info span{color:#a7a7b0}
+#phone.in-app.dark-ui .nakula-song-more{color:#858591}
+#phone.in-app.dark-ui .nakula-safari-news,
+#phone.in-app.dark-ui #app-screen .nakula-safari-news{background:#000;color:#f5f5f7}
+#phone.in-app.dark-ui .nakula-news-issue,
+#phone.in-app.dark-ui .nakula-news-story{border-color:#313137}
+#phone.in-app.dark-ui .nakula-news-tabs{background:#222227}
+#phone.in-app.dark-ui .nakula-news-tabs button{color:#a9a9b3}
+#phone.in-app.dark-ui .nakula-news-tabs button.is-selected{background:#3e3e44;color:#fff}
+#phone.in-app.dark-ui .nakula-news-story h3{color:#f6f6f8}
+#phone.in-app.dark-ui .nakula-news-story p{color:#a0a0aa}
+#phone.in-app.dark-ui .nakula-news-meta span:first-child{color:#a2c7ff}
+#phone.in-app.dark-ui .nakula-call-filter{background:#28282d}
+#phone.in-app.dark-ui .nakula-call-filter button{color:#b7b7bf}
+#phone.in-app.dark-ui .nakula-call-filter button.selected{background:#47474e;color:#fff}
+#phone.in-app.dark-ui .nakula-recents-main strong{color:#f7f7f9}
+#phone.in-app.dark-ui .nakula-recents-main strong.missed{color:#ff6961}
+#phone.in-app.dark-ui .nakula-call-history,
+#phone.in-app.dark-ui .nakula-call-history-row{border-color:#333338}
+#phone.in-app.dark-ui .nakula-phone-recents{color:#f7f7f8}
+
+/* iMessage list and conversation: override the old explicit light stylesheet. */
+#phone.in-app.dark-ui.harley-au-mode #app-screen,
+#phone.in-app.dark-ui.harley-au-mode #app-content,
+#phone.in-app.dark-ui.harley-au-mode .conversation,
+#phone.in-app.dark-ui.harley-au-mode .convo-scroll{
+  background:#000!important;color:#f8f8fa;
+}
+#phone.in-app.dark-ui.harley-au-mode .page-head{
+  background:#101012;
+  color:#f7f7f9;
+  border-bottom:1px solid #2c2c30;
+}
+#phone.in-app.dark-ui.harley-au-mode .large-title{color:#f8f8fa}
+#phone.in-app.dark-ui.harley-au-mode .ios-search{background:#242427;color:#94949d}
+#phone.in-app.dark-ui.harley-au-mode .ios-search input{color:#fff}
+#phone.in-app.dark-ui.harley-au-mode .smallcaps{color:#a0a0a9}
+#phone.in-app.dark-ui.harley-au-mode .thread{background:#000;color:#f8f8fa}
+#phone.in-app.dark-ui.harley-au-mode .thread:hover{background:#171719}
+#phone.in-app.dark-ui.harley-au-mode .thread::after,
+#phone.in-app.dark-ui.harley-au-mode .thread:after{background:#303034}
+#phone.in-app.dark-ui.harley-au-mode .thread .thread-name,
+#phone.in-app.dark-ui.harley-au-mode .thread.is-unread .thread-name{color:#f8f8f9}
+#phone.in-app.dark-ui.harley-au-mode .thread .thread-preview,
+#phone.in-app.dark-ui.harley-au-mode .thread.is-unread .thread-date,
+#phone.in-app.dark-ui.harley-au-mode .thread .thread-date{color:#96969f}
+#phone.in-app.dark-ui.harley-au-mode .thread.is-unread .thread-preview{color:#e6e6e9}
+#phone.in-app.dark-ui.harley-au-mode .harley-au-head-name{color:#f8f8fa}
+#phone.in-app.dark-ui.harley-au-mode .harley-au-chevron{color:#8f8f98}
+#phone.in-app.dark-ui.harley-au-mode .date-divider{color:#9999a3}
+#phone.in-app.dark-ui.harley-au-mode .bubble-row.them .bubble{
+  color:#fff;background:#2c2c2e;
+}
+#phone.in-app.dark-ui.harley-au-mode .bubble-row.them .bubble::before{background:#2c2c2e}
+#phone.in-app.dark-ui.harley-au-mode .bubble-row.them .bubble::after{background:#000}
+#phone.in-app.dark-ui.harley-au-mode .bubble-row.me .bubble{
+  background:#0a84ff;color:#fff;
+}
+#phone.in-app.dark-ui.harley-au-mode .bubble-row.me .bubble::before{background:#0a84ff}
+#phone.in-app.dark-ui.harley-au-mode .bubble-row.me .bubble::after{background:#000}
+#phone.in-app.dark-ui.harley-au-mode .convo-foot,
+#phone.in-app.dark-ui.harley-au-mode .harley-au-composer{
+  background:#000;border-top-color:#232328;
+}
+#phone.in-app.dark-ui.harley-au-mode .harley-au-textbox{
+  background:#1c1c1e;border-color:#3a3a3e;
+}
+#phone.in-app.dark-ui.harley-au-mode .chat-input{background:transparent;color:#fff}
+#phone.in-app.dark-ui.harley-au-mode .chat-input::placeholder{color:#8e8e98}
+#phone.in-app.dark-ui.harley-au-mode .harley-au-plus{background:#303035;color:#b6b6bf}
+#phone.in-app.dark-ui.harley-au-mode .harley-au-camera,
+#phone.in-app.dark-ui.harley-au-mode .harley-au-mic{color:#93939d}
+#phone.in-app.dark-ui.harley-au-mode .harley-au-composer .send-btn{background:#0a84ff}
+#phone.in-app.dark-ui.harley-au-mode .harley-au-composer .send-btn:disabled{background:#345b93;color:#e9edf9}
+#phone.in-app.dark-ui.harley-au-mode .harley-au-dots{background:#2c2c2e}
+#phone.in-app.dark-ui.harley-au-mode .harley-au-dots i{background:#9e9ea8}
+#phone.in-app.dark-ui.harley-au-mode .nakula-incident-cta button{
+  background:#1b2c40;border-color:#29435d;color:#69aeff;
+}
+#phone.in-app.dark-ui.harley-au-mode .nakula-incident-cta small,
+#phone.in-app.dark-ui.harley-au-mode .nakula-message-delivered{color:#9696a0}
+
+/* Liquid-glass chat header keeps the same translucent behavior on dark. */
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .page-head{
+  background:linear-gradient(180deg,rgba(22,22,27,.94) 0%,rgba(18,19,24,.83) 56%,rgba(20,22,28,.67) 100%);
+  border-bottom:1px solid rgba(148,151,170,.19);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 24px rgba(0,0,0,.22);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+  backdrop-filter:blur(20px) saturate(150%);
+}
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .page-head::before{
+  background:linear-gradient(115deg,rgba(255,255,255,.075),transparent 55%,rgba(255,255,255,.025));
+}
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .page-head::after{
+  background:linear-gradient(to bottom,rgba(21,23,29,.55),rgba(0,0,0,0));
+}
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .page-content{
+  background:#000!important;
+}
+/* Match the dark iOS software keyboard when Nakula auto-types. */
+#phone.in-app.dark-ui.harley-au-mode .au-visual-keyboard{
+  background:#24262c;
+  color:#fff;
+  border-top-color:#32343b;
+}
+#phone.in-app.dark-ui.harley-au-mode .au-key{
+  background:#4b4c52;
+  color:#fff;
+  box-shadow:0 1px 0 rgba(0,0,0,.65);
+}
+#phone.in-app.dark-ui.harley-au-mode .au-key.au-key-pressed,
+#phone.in-app.dark-ui.harley-au-mode .au-key:active{
+  background:#747780;box-shadow:inset 0 1px 2px #1b1c22aa;
+}
+#phone.in-app.dark-ui.harley-au-mode .au-key-modifier,
+#phone.in-app.dark-ui.harley-au-mode .au-key-row-bottom .au-key-return,
+#phone.in-app.dark-ui.harley-au-mode .au-key-row-bottom .au-key-numbers,
+#phone.in-app.dark-ui.harley-au-mode .au-key-row-bottom .au-key-globe{
+  background:#36383f;color:#ebebee;
+}
+#phone.in-app.dark-ui.harley-au-mode .au-key-row-bottom .au-key-space{background:#4b4c52;color:#fff}
+#phone.in-app.dark-ui.harley-au-mode .keyboard-visible .harley-au-composer{border-top-color:#33343b}
+
+/* Keep dark even when OS accessibility disables transparency. */
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  #phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .page-head{background:#1d1e23}
+}
+@media(prefers-reduced-transparency:reduce){
+  #phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .page-head{background:#1d1e23}
+}
+
+/* FASE A.3 STORY PROGRESS */
+/* All surfaces stay within the iPhone, leaving the original lock wallpaper intact. */
+#phone .nakula-story-toast{
+ position:absolute;z-index:105;left:17px;right:17px;top:60px;
+ display:flex;align-items:center;gap:12px;padding:11px 15px;
+ color:#fff;background:rgba(37,43,51,.94);border:1px solid rgba(255,255,255,.14);
+ border-radius:19px;box-shadow:0 10px 34px rgba(0,0,0,.4);
+ backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+ opacity:0;pointer-events:none;transform:translateY(-18px);
+ transition:opacity .24s ease,transform .24s ease;
+}
+#phone .nakula-story-toast.is-visible{opacity:1;transform:translateY(0)}
+#phone .nakula-story-toast-mark{
+ display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;
+ font-weight:800;font-size:19px;color:#c1f6d3;background:#276845;
+}
+#phone .nakula-story-toast span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+#phone .nakula-story-toast strong{font-size:12px;letter-spacing:.045em;color:#a8e4ba}
+#phone .nakula-story-toast small{font-size:11px;color:#d3d8e0;letter-spacing:.035em}
+#phone .nakula-story-lock-card{
+ position:absolute;z-index:80;bottom:132px;left:17px;right:17px;width:calc(100% - 34px);
+ display:flex;align-items:center;gap:11px;min-height:80px;padding:12px;
+ text-align:left;color:#fff;background:rgba(48,55,66,.71);
+ border:1px solid rgba(255,255,255,.24);border-radius:20px;
+ backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+ box-shadow:0 6px 24px rgba(0,0,0,.16);cursor:pointer;font-family:inherit;
+}
+#phone .nakula-story-lock-card .nakula-story-lock-icon{
+ display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:11px;
+ background:#29353e;color:#b6e2cb;font-size:21px;
+}
+#phone .nakula-story-lock-card span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+#phone .nakula-story-lock-card small{font-size:9px;color:#d4dce5;letter-spacing:.04em}
+#phone .nakula-story-lock-card strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phone .nakula-story-lock-card em{font-size:11px;color:#c6cbd4;font-style:normal}
+#phone .nakula-story-lock-chevron{font-size:24px;color:#c6cbd4}
+#phone .nakula-story-sheet{
+ position:absolute;inset:0;z-index:131;color:#f5f5f7;
+ display:flex;align-items:flex-end;justify-content:center;
+ font-family:inherit;
+}
+#phone .nakula-story-shade{position:absolute;inset:0;background:rgba(0,0,0,.66);backdrop-filter:blur(9px)}
+#phone .nakula-story-sheet-body{
+ position:relative;z-index:1;width:100%;max-height:88%;overflow-y:auto;
+ padding:11px 23px max(29px,env(safe-area-inset-bottom,29px));
+ border-radius:28px 28px 0 0;
+ background:#1c1c1e;box-shadow:0 -12px 45px rgba(0,0,0,.48);
+ border-top:1px solid rgba(255,255,255,.12);
+}
+#phone .nakula-story-grabber{height:5px;width:44px;background:#63636b;border-radius:99px;margin:0 auto 20px}
+#phone .nakula-story-close{
+ position:absolute;top:22px;right:20px;width:30px;height:30px;display:grid;
+ place-items:center;border:0;border-radius:50%;background:#343439;color:#dfdfe4;
+ font-size:24px;line-height:1;cursor:pointer;
+}
+#phone .nakula-story-overline{font-size:11px;color:#9cd6af;letter-spacing:.105em;font-weight:700}
+#phone .nakula-story-sheet-content h2{font-size:24px;font-weight:650;letter-spacing:-.035em;line-height:1.16;margin:13px 0 9px;padding-right:30px;color:#fff}
+#phone .nakula-story-info{font-size:12px;color:#a6a6b0;line-height:1.5;margin:0 0 25px}
+#phone .nakula-story-detail{font-size:14px;color:#dedee3;margin:0 0 18px;line-height:1.5}
+#phone .nakula-story-action{
+ display:block;width:100%;min-height:44px;border-radius:14px;padding:12px 14px;
+ font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;margin:9px 0;
+ border:1px solid rgba(255,255,255,.12);
+}
+#phone .nakula-story-action.primary{background:#e0e2e7;color:#17171b}
+#phone .nakula-story-action.secondary{background:#303034;color:#f5f5f7}
+#phone .nakula-story-archive{display:flex;flex-direction:column;gap:3px;margin:5px 0 18px}
+#phone .nakula-story-archive-item{
+ display:flex;align-items:center;gap:11px;padding:11px 8px;
+ border-bottom:1px solid rgba(255,255,255,.09);color:#74747e;
+}
+#phone .nakula-story-archive-item.unlocked{color:#f2f2f5}
+#phone .nakula-story-archive-item>span:first-child{font-size:11px;color:#858592;width:21px}
+#phone .nakula-story-archive-item>span:last-child{margin-left:auto;color:#98bfa4}
+#phone .nakula-story-archive-item div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#phone .nakula-story-archive-item strong{font-size:12px;letter-spacing:.01em}
+#phone .nakula-story-archive-item small{font-size:10px;color:#8e8e98}
+#phone .nakula-silence-sheet{
+ position:absolute;inset:0;z-index:126;background:rgba(0,0,0,.64);
+ display:flex;align-items:center;justify-content:center;padding:24px;color:white;
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+#phone .nakula-silence-body{
+ width:100%;padding:28px 17px 17px;border-radius:23px;
+ text-align:center;background:#232429;border:1px solid rgba(255,255,255,.14);
+ box-shadow:0 18px 55px rgba(0,0,0,.55);
+}
+#phone .nakula-silence-icon{font-size:31px;color:#cccfe0;margin-bottom:12px}
+#phone .nakula-silence-body small{font-size:10px;color:#aeb0be;letter-spacing:.12em}
+#phone .nakula-silence-body h2{font-size:19px;font-weight:660;margin:12px 0 8px;color:#fff}
+#phone .nakula-silence-body p{font-size:13px;line-height:1.45;color:#c3c3cf;margin:0 0 20px}
+#phone .nakula-silence-body button{
+ width:100%;min-height:44px;margin:6px 0;border-radius:13px;border:0;
+ background:#dfe4ed;color:#14151b;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;
+}
+#phone .nakula-silence-body button.nakula-silence-dnd{background:#373941;color:#e5e5e9}
+#phone .nakula-story-sheet[hidden],
+#phone .nakula-story-lock-card[hidden],
+#phone .nakula-silence-sheet[hidden]{display:none!important}
+@media(max-width:385px){
+ #phone .nakula-story-lock-card{bottom:110px;min-height:73px}
+ #phone .nakula-story-lock-card strong{font-size:12px}
+ #phone .nakula-story-sheet-body{padding-left:17px;padding-right:17px}
+}
+@media(prefers-reduced-motion:reduce){
+ #phone .nakula-story-toast{transition:none}
+}
+
+
+/* A.3 PERSISTENT RETURNING-SAVE NOTIFICATION */
+/* Lives as the first item of the existing Lock Screen bottom stack, directly
+   above the flashlight and camera, as in the iOS notification reference. */
+#lock-screen .nakula-story-return-notification{
+ box-sizing:border-box;
+ position:relative;
+ z-index:5;
+ width:calc(100% - 36px);
+ max-width:none;
+ min-height:92px;
+ flex:none;
+ display:flex;
+ align-items:flex-start;
+ gap:12px;
+ margin:0 auto;
+ padding:15px 15px 13px;
+ text-align:left;
+ color:#fff;
+ background:rgba(64,65,70,.64);
+ border:1px solid rgba(255,255,255,.23);
+ border-radius:23px;
+ -webkit-backdrop-filter:blur(26px) saturate(1.2);
+ backdrop-filter:blur(26px) saturate(1.2);
+ box-shadow:0 8px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.10);
+ font-family:inherit;
+ cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+}
+#lock-screen .nakula-story-return-notification[hidden]{display:none!important}
+#lock-screen .nakula-story-return-notification:hover{
+ background:rgba(78,80,86,.73);
+}
+#lock-screen .nakula-story-return-notification:focus-visible{
+ outline:2px solid #d8ebff;
+ outline-offset:2px;
+}
+#lock-screen .nakula-return-icon{
+ box-sizing:border-box;
+ flex:none;
+ width:35px;
+ height:35px;
+ margin-top:2px;
+ display:grid;
+ place-items:center;
+ border-radius:10px;
+ background:rgba(16,20,28,.72);
+ color:#eef2f8;
+}
+#lock-screen .nakula-return-icon svg{width:21px;height:21px}
+#lock-screen .nakula-return-text{
+ display:flex;
+ flex-direction:column;
+ flex:1;
+ min-width:0;
+ gap:3px;
+}
+#lock-screen .nakula-return-heading{
+ display:flex;
+ justify-content:space-between;
+ align-items:baseline;
+ gap:9px;
+ width:100%;
+ line-height:1.2;
+}
+#lock-screen .nakula-return-heading strong{
+ font-size:10px;
+ font-weight:700;
+ letter-spacing:.055em;
+ color:rgba(255,255,255,.94);
+}
+#lock-screen .nakula-return-heading span{
+ font-size:10px;
+ font-weight:450;
+ color:rgba(245,247,252,.7);
+}
+#lock-screen .nakula-return-title{
+ font-size:14px;
+ line-height:1.2;
+ font-weight:720;
+ color:#fff;
+ letter-spacing:-.015em;
+}
+#lock-screen .nakula-return-description{
+ font-size:12px;
+ line-height:1.37;
+ font-weight:450;
+ color:rgba(255,255,255,.95);
+}
+#lock-screen .nakula-return-checkpoint{
+ margin-top:3px;
+ font-size:9px;
+ font-weight:650;
+ letter-spacing:.025em;
+ line-height:1.35;
+ color:rgba(221,232,243,.76);
+}
+@media(max-width:385px){
+ #lock-screen .nakula-story-return-notification{
+  width:calc(100% - 26px);
+  gap:10px;
+  padding:12px 11px;
+  border-radius:19px;
+ }
+ #lock-screen .nakula-return-icon{width:31px;height:31px}
+ #lock-screen .nakula-return-icon svg{width:19px;height:19px}
+ #lock-screen .nakula-return-description{font-size:11px}
+ #lock-screen .nakula-return-title{font-size:13px}
+ #lock-screen .nakula-return-checkpoint{font-size:9px}
+}
+@media(max-height:650px){
+ #lock-screen .nakula-story-return-notification{
+  min-height:75px;
+  padding-top:10px;
+  padding-bottom:9px;
+ }
+ #lock-screen .nakula-return-checkpoint{margin-top:0}
+}
+
+
+/* CHAPTER 02 — DAY 2 cinematic transition, real-time lock alarm and Adnan */
+#phone .nakula-day2-curtain{
+ position:absolute;inset:0;z-index:210;
+ display:flex;align-items:center;justify-content:center;
+ background:#000;color:#fff;
+ opacity:0;pointer-events:none;
+ transition:opacity .42s ease;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;
+}
+#phone .nakula-day2-curtain[hidden]{display:none!important}
+#phone .nakula-day2-curtain.is-dark{opacity:1;pointer-events:auto}
+#phone .nakula-day2-title{
+ font-size:clamp(24px,6.2vw,38px);font-weight:530;
+ letter-spacing:.29em;margin-left:.29em;
+ opacity:0;transform:translateY(9px);
+ transition:opacity .75s ease,transform .75s ease;
+}
+#phone .nakula-day2-curtain.show-title .nakula-day2-title{opacity:1;transform:translateY(0)}
+#phone .nakula-day2-alarm{
+ position:absolute;inset:0;z-index:175;
+ display:flex;justify-content:center;align-items:center;
+ padding:58px 22px 70px;box-sizing:border-box;
+ background:rgba(5,7,13,.62);
+ -webkit-backdrop-filter:blur(25px);backdrop-filter:blur(25px);
+ color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;
+}
+#phone .nakula-day2-alarm[hidden]{display:none!important}
+#phone .nakula-day2-alarm-content{
+ width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;
+ text-align:center;gap:0;padding:28px 20px 22px;box-sizing:border-box;
+ background:linear-gradient(152deg,rgba(76,79,91,.69),rgba(34,38,48,.78));
+ border-radius:33px;border:1px solid rgba(255,255,255,.25);
+ -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+ box-shadow:0 18px 66px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.14);
+}
+#phone .nakula-day2-bell{
+ width:60px;height:60px;display:grid;place-items:center;
+ border-radius:18px;background:rgba(245,161,37,.95);color:white;
+ box-shadow:0 0 25px rgba(255,168,49,.19);margin-bottom:24px;
+}
+#phone .nakula-day2-bell svg{width:31px;height:31px}
+#phone .nakula-day2-alarm-label{
+ font-size:11px;letter-spacing:.14em;font-weight:700;color:rgba(255,255,255,.7);
+}
+#phone .nakula-day2-alarm-time{
+ font-size:clamp(60px,17vw,88px);font-weight:340;line-height:1.18;
+ margin:12px 0 4px;letter-spacing:-.068em;font-variant-numeric:tabular-nums;
+}
+#phone .nakula-day2-alarm-name{
+ font-size:15px;font-weight:500;color:rgba(255,255,255,.81);
+}
+#phone .nakula-day2-alarm-stop{
+ width:100%;min-height:56px;margin-top:47px;
+ display:flex;align-items:center;justify-content:center;
+ border:0;border-radius:17px;background:#f6f6f9;color:#18181a;
+ font-size:17px;font-weight:670;font-family:inherit;
+ cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+#phone .nakula-day2-alarm-stop:active{background:#d4d5dd}
+#phone .nakula-day2-alarm-stop:focus-visible{outline:2px solid #ffc365;outline-offset:3px}
+#phone .nakula-day2-alarm-hint{
+ font-size:11px;color:rgba(255,255,255,.49);margin-top:13px;
+}
+#lock-screen .nakula-day2-morning-notice{
+ position:relative;z-index:5;box-sizing:border-box;
+ width:calc(100% - 36px);min-height:82px;margin:0 auto;
+ display:flex;gap:12px;align-items:flex-start;
+ padding:13px 14px;text-align:left;font-family:inherit;color:#fff;
+ border:1px solid rgba(255,255,255,.23);border-radius:21px;
+ background:rgba(66,71,80,.66);
+ -webkit-backdrop-filter:blur(25px) saturate(135%);
+ backdrop-filter:blur(25px) saturate(135%);
+ box-shadow:0 8px 28px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.10);
+ cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+#lock-screen .nakula-day2-morning-notice[hidden]{display:none!important}
+#lock-screen .nakula-day2-morning-notice:focus-visible{outline:2px solid white;outline-offset:2px}
+#lock-screen .nakula-day2-message-icon{
+ display:grid;place-items:center;flex:none;
+ width:34px;height:34px;margin-top:1px;border-radius:10px;
+ background:#31c769;color:#fff;font-size:18px;line-height:1;
+}
+#lock-screen .nakula-day2-message-body{
+ display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;
+ font-size:12px;line-height:1.32;color:rgba(255,255,255,.94);
+}
+#lock-screen .nakula-day2-message-body>strong{
+ font-size:13px;font-weight:690;color:#fff;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#lock-screen .nakula-day2-message-body>span:last-child{
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+ overflow:hidden;
+}
+#lock-screen .nakula-day2-message-top{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;
+}
+#lock-screen .nakula-day2-message-top strong{
+ font-weight:680;font-size:10px;letter-spacing:.04em;
+}
+#lock-screen .nakula-day2-message-top>span{
+ font-weight:450;color:rgba(255,255,255,.68);font-size:10px;
+}
+@media(max-width:385px){
+ #lock-screen .nakula-day2-morning-notice{width:calc(100% - 26px);padding:11px 10px;gap:10px;border-radius:19px}
+ #lock-screen .nakula-day2-message-icon{width:30px;height:30px}
+ #lock-screen .nakula-day2-message-body>strong{font-size:12px}
+ #phone .nakula-day2-alarm{padding-left:14px;padding-right:14px}
+ #phone .nakula-day2-alarm-content{padding-left:16px;padding-right:16px}
+}
+@media(max-height:650px){
+ #phone .nakula-day2-alarm-content{padding-top:19px;padding-bottom:17px}
+ #phone .nakula-day2-bell{width:48px;height:48px;margin-bottom:14px}
+ #phone .nakula-day2-alarm-stop{margin-top:24px}
+}
+@media(prefers-reduced-motion:reduce){
+ #phone .nakula-day2-curtain,#phone .nakula-day2-title{transition:none}
+}
+
+/* DAY 2 notification arrival animation */
+@keyframes nakulaDay2MessageArrival{
+ from{opacity:0;transform:translateY(24px) scale(.975)}
+ to{opacity:1;transform:translateY(0) scale(1)}
+}
+#lock-screen .nakula-day2-morning-notice:not([hidden]){
+ animation:nakulaDay2MessageArrival .44s cubic-bezier(.2,.75,.22,1) both;
+}
+@media(prefers-reduced-motion:reduce){
+ #lock-screen .nakula-day2-morning-notice:not([hidden]){animation:none}
+}
+
+
+/* iMessage conversation polish: native-style chronological separators and
+   tight, subtly connected message clusters. Timestamp-aware classes replace
+   :has() so an extended pause never accidentally joins unrelated bubbles. */
+#phone.in-app.harley-au-mode .convo-scroll .nakula-chat-time-divider{
+ display:block;
+ margin:29px auto 18px;
+ text-align:center;
+ font-size:12px;
+ line-height:1.4;
+ font-weight:650;
+ letter-spacing:0;
+ color:#8d8e95;
+}
+#phone.in-app.harley-au-mode .convo-scroll .nakula-chat-time-divider:first-child{
+ margin-top:8px;
+}
+#phone.in-app.harley-au-mode .convo-scroll .nakula-chat-time-divider span{
+ font-weight:500;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row{
+ margin:0;
+ align-items:flex-end;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row + .bubble-row{
+ margin-top:10px;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-cluster-follow{
+ margin-top:2px;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row .bubble{
+ border-radius:24px;
+ padding:11px 15px;
+ line-height:1.4;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.them .bubble{
+ border-radius:24px 24px 24px 8px;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.me .bubble{
+ border-radius:24px 24px 8px 24px;
+}
+/* The cluster's first/intermediate bubbles have no protruding iMessage tail.
+   Only the last bubble keeps it, including after refresh/re-render. */
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-cluster-has-next.me .bubble{
+ border-bottom-right-radius:9px;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-cluster-has-next.them .bubble{
+ border-bottom-left-radius:9px;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-cluster-follow.me .bubble{
+ border-top-right-radius:9px;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-cluster-follow.them .bubble{
+ border-top-left-radius:9px;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-cluster-has-next .bubble::before,
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-cluster-has-next .bubble::after{
+ display:none;
+}
+#phone.in-app.dark-ui.harley-au-mode .convo-scroll .nakula-chat-time-divider{
+ color:#91919a;
+}
+@media(max-width:385px){
+ #phone.in-app.harley-au-mode .convo-scroll .bubble-row .bubble{
+  padding:11px 13px;
+ }
+}
+
+
+/* FAKECHAT SOCIAL MAKER — MATCH REFERENCE A (refined bubble width + smooth tails)
+   Styling calibrated against the supplied A/B screenshots; bubble only.
+   Does not change iMessage liquid glass, story logic or other app views. */
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll{
+ padding-left:19px;padding-right:19px;
+ --nakula-reference-blue:#4488f7;--nakula-reference-gray:#26252b;
+ --nakula-reference-cutout:#fff;
+}
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .convo-scroll{
+ --nakula-reference-cutout:#000;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row .bubble{
+ box-sizing:border-box;width:fit-content;max-width:79%;
+ padding:10px 11px;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+ font-size:17px;font-weight:500;line-height:1.32;letter-spacing:-.012em;
+ border-radius:23px;box-shadow:none;overflow-wrap:anywhere;word-break:normal;
+ -webkit-font-smoothing:antialiased;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.me .bubble{
+ background:linear-gradient(180deg,#4f90f8 0%,#4488f7 100%);
+ color:#fff;border-radius:23px 23px 6px 23px;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble{
+ border-radius:23px 23px 23px 6px;
+}
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble{
+ background:var(--nakula-reference-gray);color:#fff;
+}
+/* Restore the original iMessage two-layer bubble tail.
+   Both layers have rounded upper junctions, which smooth away the little
+   right-angle bump above the tail while retaining the original silhouette. */
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row .bubble::before{
+ display:block;
+ width:16px;
+ height:18px;
+ bottom:0;
+ pointer-events:none;
+ -webkit-clip-path:none;
+ clip-path:none;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row .bubble::after{
+ display:block;
+ width:10px;
+ height:18px;
+ bottom:0;
+ pointer-events:none;
+ background:var(--nakula-reference-cutout);
+ -webkit-clip-path:none;
+ clip-path:none;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.me .bubble::before{
+ right:-7px;
+ background:var(--nakula-reference-blue);
+ border-radius:0 11px 0 16px / 0 12px 0 16px;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.me .bubble::after{
+ right:-10px;
+ border-radius:0 0 0 13px / 0 0 0 13px;
+ border-top-left-radius:7px 10px;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble::before{
+ left:-7px;
+ border-radius:11px 0 16px 0 / 12px 0 16px 0;
+}
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble::before{
+ background:var(--nakula-reference-gray);
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble::after{
+ left:-10px;
+ border-radius:0 0 13px 0 / 0 0 13px 0;
+ border-top-right-radius:7px 10px;
+}
+/* Consecutive messages remain visually clustered at the existing 2px gap. */
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-has-next.me .bubble{border-bottom-right-radius:8px}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-has-next.them .bubble{border-bottom-left-radius:8px}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-follow.me .bubble{border-top-right-radius:8px}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-follow.them .bubble{border-top-left-radius:8px}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .nakula-chat-time-divider{
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+ font-size:12px;font-weight:500;color:#89878e;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .nakula-chat-time-divider span{font-weight:400}
+@media(max-width:385px){
+ #phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll{padding-left:17px;padding-right:17px}
+ #phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row .bubble{
+  font-size:16.5px;max-width:79%;padding:10px 11px;
+ }
+}
+
+/* FINAL iMESSAGE SOCIAL MAKER REFERENCE A
+   Single curve, no cutout, no bump. The hook is part of the bubble silhouette.
+   Tested in a browser against the supplied reference at iPhone width.
+   Keep iMessage navbar and Liquid Glass rules untouched. */
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll{
+ --nakula-ios-sent:#4688f6;
+ --nakula-ios-received:#26252b;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row .bubble{
+ box-sizing:border-box;
+ position:relative;
+ width:fit-content;
+ max-width:79%;
+ padding:7px 12px;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+ font-size:17px;
+ font-weight:400;
+ line-height:1.32;
+ letter-spacing:-.012em;
+ white-space:pre-wrap;
+ word-break:normal;
+ overflow-wrap:anywhere;
+ border-radius:23px;
+ box-shadow:none;
+ -webkit-font-smoothing:antialiased;
+ overflow:visible;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.me .bubble{
+ background:var(--nakula-ios-sent);
+ color:#fff;
+ border-radius:23px;
+}
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble{
+ background:var(--nakula-ios-received);
+ color:#fff;
+ border-radius:23px;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble{
+ border-radius:23px;
+}
+/* FakeChat keeps FULL rounded corners on every message, including clusters.
+   Only the last bubble of each cluster has the iOS-shaped tail. */
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-has-next.me .bubble,
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-follow.me .bubble,
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-has-next.them .bubble,
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-follow.them .bubble{
+ border-radius:23px;
+}
+/* RESTORED ORIGINAL iMESSAGE TAILS (only tails, all bubble bodies retained)
+   The geometry below is copied from the original Nakula iMessage tail
+   styling: 17x19 colored hook + 11x21 cutout at -7/-11 px.
+   Clear newer mask and clipping overrides before restoring two layers. */
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row .bubble::before,
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row .bubble::after{
+ content:"";
+ display:block;
+ position:absolute;
+ bottom:0;
+ pointer-events:none;
+ transform:none;
+ -webkit-mask:none;
+ mask:none;
+ -webkit-mask-image:none;
+ mask-image:none;
+ -webkit-clip-path:none;
+ clip-path:none;
+ border:0;
+ border-radius:0;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble::before{
+ left:-7px;
+ right:auto;
+ width:17px;
+ height:19px;
+ background:#e5e5e7;
+ border-bottom-right-radius:15px;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble::after{
+ left:-11px;
+ right:auto;
+ width:11px;
+ height:21px;
+ background:#fff;
+ border-bottom-right-radius:13px;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.me .bubble::before{
+ right:-7px;
+ left:auto;
+ width:17px;
+ height:19px;
+ background:var(--nakula-ios-sent,#4688f6);
+ border-bottom-left-radius:15px;
+}
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.me .bubble::after{
+ right:-11px;
+ left:auto;
+ width:11px;
+ height:21px;
+ background:#fff;
+ border-bottom-left-radius:13px;
+}
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.them .bubble::before{
+ background:var(--nakula-ios-received,#26252b);
+}
+#phone.in-app.dark-ui.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row .bubble::after{
+ background:#000;
+}
+/* Retain the existing timestamp-aware grouping: only the final bubble
+   in a group gets its original curved tail. */
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-has-next .bubble::before,
+#phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row.chat-cluster-has-next .bubble::after{
+ display:none!important;
+}
+@media(max-width:385px){
+ #phone.in-app.harley-au-mode #app-screen.page.in-conversation .convo-scroll .bubble-row .bubble{
+  font-size:17px;
+  max-width:79%;
+  padding:7px 12px;
+ }
+}
+
+
+/* CHAPTER 02.1 — THE MORNING BRIEF choices */
+#phone.in-app.harley-au-mode .nakula-day2-brief-choice{
+ display:flex;
+ flex-direction:column;
+ gap:9px;
+ padding:18px 7px 16px;
+ margin:12px 0 0;
+ align-items:stretch;
+}
+#phone.in-app.harley-au-mode .nakula-day2-brief-choice>span{
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ font-size:10px;
+ letter-spacing:.1em;
+ font-weight:650;
+ color:#9999a2;
+ text-align:center;
+ margin-bottom:2px;
+}
+#phone.in-app.harley-au-mode .nakula-day2-brief-choice button{
+ width:100%;
+ min-height:52px;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:flex-start;
+ padding:10px 14px;
+ gap:3px;
+ text-align:left;
+ border-radius:16px;
+ border:1px solid rgba(105,147,220,.24);
+ background:#eff4ff;
+ color:#1461b8;
+ font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+}
+#phone.in-app.harley-au-mode .nakula-day2-brief-choice button small{
+ font-size:11px;
+ font-weight:400;
+ color:#667a9a;
+}
+#phone.in-app.harley-au-mode .nakula-day2-brief-choice button:active{
+ opacity:.72;
+ transform:scale(.993);
+}
+#phone.in-app.harley-au-mode .nakula-day2-brief-choice button:focus-visible{
+ outline:2px solid #4b91f8;
+ outline-offset:2px;
+}
+#phone.in-app.dark-ui.harley-au-mode .nakula-day2-brief-choice button{
+ color:#f0f4ff;
+ background:rgba(38,53,80,.82);
+ border-color:rgba(112,147,202,.29);
+}
+#phone.in-app.dark-ui.harley-au-mode .nakula-day2-brief-choice button small{
+ color:#a1b0cc;
+}
+@media(max-width:385px){
+ #phone.in-app.harley-au-mode .nakula-day2-brief-choice{
+  padding-left:2px;padding-right:2px;
+ }
+}
+
+/* STORY SETTINGS — NEW GAME */
+#phone.in-app .nakula-new-game-settings{
+ display:block;
+ margin:22px 0 10px;
+ padding:0 0 1px;
+}
+#phone.in-app .nakula-new-game-section-heading{
+ font:600 11px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ color:#92939b;
+ letter-spacing:.06em;
+ padding:0 2px 9px;
+}
+#phone.in-app .nakula-new-game-settings .list-group{
+ overflow:hidden;
+ border-radius:13px;
+}
+#phone.in-app .nakula-new-game-row{
+ width:100%;
+ text-align:left;
+ cursor:pointer;
+ font-family:inherit;
+}
+#phone.in-app .nakula-new-game-row:active{opacity:.75}
+#phone.in-app .nakula-new-game-info{
+ color:#8b8c95;
+ font-size:11px;
+ line-height:1.45;
+ margin:9px 4px 13px;
+}
+#phone .nakula-new-game-confirm{
+ position:absolute;inset:0;z-index:240;
+ display:flex;align-items:center;justify-content:center;
+ padding:0 24px;
+ box-sizing:border-box;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+ color:#fff;
+}
+#phone .nakula-new-game-confirm[hidden]{display:none!important}
+#phone .nakula-new-game-backdrop{
+ position:absolute;inset:0;
+ background:rgba(0,0,0,.62);
+ -webkit-backdrop-filter:blur(8px);
+ backdrop-filter:blur(8px);
+}
+#phone .nakula-new-game-dialog{
+ z-index:1;
+ position:relative;
+ display:flex;flex-direction:column;
+ align-items:stretch;
+ width:100%;max-width:335px;
+ padding:24px 19px 14px;
+ border-radius:22px;
+ background:#26272d;
+ border:1px solid rgba(255,255,255,.15);
+ box-shadow:0 20px 50px rgba(0,0,0,.45);
+ text-align:center;
+}
+#phone .nakula-new-game-overline{
+ font-size:10px;
+ font-weight:700;
+ letter-spacing:.14em;
+ color:#bcc7df;
+}
+#phone .nakula-new-game-dialog h2{
+ margin:11px 0 9px;
+ font-size:20px;
+ font-weight:650;
+ line-height:1.25;
+ color:#fff;
+}
+#phone .nakula-new-game-dialog p{
+ margin:0 0 18px;
+ font-size:13px;
+ line-height:1.5;
+ color:#c7c8d0;
+}
+#phone .nakula-new-game-dialog button{
+ border:0;
+ width:100%;
+ min-height:47px;
+ border-radius:13px;
+ font-family:inherit;
+ font-size:15px;
+ font-weight:650;
+ cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+}
+#phone .nakula-new-game-danger{
+ color:#fff;background:#b93e40;
+}
+#phone .nakula-new-game-cancel{
+ background:#3b3c43;color:#f1f1f4;
+ margin-top:8px;
+}
+#phone .nakula-new-game-dialog button:focus-visible{
+ outline:2px solid #e2efff;
+ outline-offset:2px;
+}
+#phone.in-app.dark-ui .nakula-new-game-section-heading,
+#phone.in-app.dark-ui .nakula-new-game-info{
+ color:#9b9ca5;
+}
+
+
+/* CHAPTER 02.2 — FILES AND NIRMALA PHOTO */
+/* The provided Nirmala portrait is embedded locally so no image host is needed. */
+#phone.in-app.harley-au-mode .harley-au-avatar.nirmala,
+#phone.in-app.harley-au-mode .harley-au-head-avatar.nirmala {
+ background-image:url("data:image/webp;base64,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");
+ background-position:center 42%;
+ background-size:cover;
+ background-repeat:no-repeat;
+ color:transparent;
+ text-shadow:none;
+}
+#phone .nakula-files-app-button .app-icon.icon-files{
+ background:#fff;
+ overflow:hidden;
+ border:1px solid rgba(90,132,200,.08);
+}
+#phone .nakula-files-app-button .app-icon.icon-files svg{
+ display:block;width:100%;height:100%;
+}
+#phone.in-app .nakula-files-screen{
+ box-sizing:border-box;
+ background:#f7f8fc;
+ min-height:100%;
+ color:#1b1c21;
+ display:flex;flex-direction:column;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+}
+#phone.in-app .nakula-files-head-right{
+ width:48px;display:flex;align-items:center;justify-content:flex-end;
+}
+#phone.in-app .nakula-files-head-right button{
+ border:0;background:none;color:#3389f3;font-size:25px;cursor:pointer;
+}
+#phone.in-app .nakula-files-browser{
+ flex:1;padding:18px 17px 28px;box-sizing:border-box;
+}
+#phone.in-app .nakula-files-kicker{
+ color:#9197a4;font-size:10px;font-weight:650;letter-spacing:.095em;
+ margin-bottom:8px;
+}
+#phone.in-app .nakula-files-browser h1{
+ font-size:31px;line-height:1.15;letter-spacing:-.025em;margin:0 0 17px;
+}
+#phone.in-app .nakula-files-search{
+ min-height:34px;padding:0 11px;display:flex;align-items:center;gap:7px;
+ background:#e9ebf1;color:#8d929d;border-radius:12px;font-size:15px;margin-bottom:21px;
+}
+#phone.in-app .nakula-files-search:first-letter{font-size:22px}
+#phone.in-app .nakula-files-section-title{
+ text-transform:uppercase;letter-spacing:.09em;
+ color:#9499a5;font-weight:650;font-size:10px;margin:0 0 10px;
+}
+#phone.in-app .nakula-files-location-list,
+#phone.in-app .nakula-files-document-list{
+ border-radius:14px;background:#fff;overflow:hidden;
+}
+#phone.in-app .nakula-files-folder,
+#phone.in-app .nakula-files-row{
+ width:100%;min-height:67px;
+ display:flex;align-items:center;gap:12px;
+ background:none;border:0;padding:11px 13px;
+ text-align:left;color:inherit;cursor:pointer;font:inherit;
+}
+#phone.in-app .nakula-files-folder+.nakula-files-folder,
+#phone.in-app .nakula-files-row+.nakula-files-row{
+ border-top:1px solid #eeeff4;
+}
+#phone.in-app .nakula-files-folder:active,
+#phone.in-app .nakula-files-row:active{background:rgba(70,136,246,.1)}
+#phone.in-app .nakula-files-folder-icon{
+ width:35px;height:31px;display:grid;place-items:center;
+ color:#4189f6;flex:none;
+}
+#phone.in-app .nakula-files-folder-icon svg{width:32px;height:29px}
+#phone.in-app .nakula-files-folder>span:nth-child(2),
+#phone.in-app .nakula-files-row-copy{
+ display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;
+}
+#phone.in-app .nakula-files-folder strong,
+#phone.in-app .nakula-files-row-copy strong{
+ font-size:13px;font-weight:570;overflow-wrap:anywhere;line-height:1.3;
+}
+#phone.in-app .nakula-files-folder small,
+#phone.in-app .nakula-files-row-copy small{
+ font-size:10px;color:#898f9b;line-height:1.3;
+}
+#phone.in-app .nakula-files-chevron{color:#a9adba;font-size:24px;flex:none;line-height:1}
+#phone.in-app .nakula-files-doc-icon{
+ display:grid;place-items:center;flex:none;width:33px;height:40px;
+ border-radius:5px;
+ background:#ed6463;color:#fff;
+ font-size:11px;font-weight:750;letter-spacing:-.025em;
+}
+#phone.in-app .nakula-files-help{
+ font-size:12px;color:#8d939f;margin:-5px 0 19px;
+}
+#phone.in-app .nakula-files-tip{
+ font-size:12px;line-height:1.5;color:#8b909c;padding:8px 5px;
+}
+#phone.in-app .nakula-files-empty{
+ min-height:200px;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;text-align:center;gap:8px;color:#8d929d;
+}
+#phone.in-app .nakula-files-empty div{font-size:48px;opacity:.45}
+#phone.in-app .nakula-files-empty strong{font-size:15px;color:#646b79}
+#phone.in-app .nakula-files-empty span{font-size:12px;max-width:220px;line-height:1.5}
+#phone.in-app .nakula-files-tabs{
+ display:flex;justify-content:space-around;align-items:center;
+ background:#fff;border-top:1px solid #e7e9ee;
+ padding:7px 7px max(12px,env(safe-area-inset-bottom,12px));
+ flex:none;gap:10px;
+}
+#phone.in-app .nakula-files-tabs button{
+ display:flex;align-items:center;flex-direction:column;gap:2px;
+ border:0;background:none;color:#999daa;
+ font:500 10px -apple-system,BlinkMacSystemFont,sans-serif;
+ min-width:75px;cursor:pointer;
+}
+#phone.in-app .nakula-files-tabs button.active{color:#438cf4}
+#phone.in-app .nakula-files-tabs button span{font-size:27px;line-height:1.2}
+#phone.in-app .nakula-files-preview{
+ padding:15px 12px 30px;display:flex;flex-direction:column;gap:13px;
+}
+#phone.in-app .nakula-files-preview-top{
+ display:flex;align-items:center;gap:11px;
+ font-size:12px;min-width:0;padding:0 4px;
+}
+#phone.in-app .nakula-files-preview-top>div{
+ display:flex;flex-direction:column;min-width:0;gap:3px;
+}
+#phone.in-app .nakula-files-preview-top strong{overflow-wrap:anywhere;font-size:12px}
+#phone.in-app .nakula-files-preview-top small{font-size:11px;color:#8d929c}
+#phone.in-app .nakula-files-sheet{
+ background:#fff;border:1px solid #dddfe6;
+ padding:27px 19px 34px;box-shadow:0 3px 18px rgba(0,0,0,.075);
+ min-height:350px;
+}
+#phone.in-app .nakula-files-watermark{
+ color:#b7b8be;font-size:8px;letter-spacing:.08em;
+ margin:0 0 28px;
+}
+#phone.in-app .nakula-files-sheet-label{
+ color:#5d6471;font-size:9px;font-weight:700;letter-spacing:.08em;
+ margin-bottom:6px;
+}
+#phone.in-app .nakula-files-sheet h2{
+ font-size:19px;line-height:1.25;margin:0 0 19px;color:#262934;
+}
+#phone.in-app .nakula-files-sheet-rule{
+ height:2px;background:#333f55;margin-bottom:23px;
+}
+#phone.in-app .nakula-files-field{
+ border-bottom:1px solid #eef0f3;padding:0 0 12px;margin-bottom:14px;
+}
+#phone.in-app .nakula-files-field strong{
+ color:#617080;letter-spacing:.08em;font-size:10px;
+}
+#phone.in-app .nakula-files-field p{
+ font-size:12px;line-height:1.55;margin:5px 0 0;color:#252a31;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
+#phone.in-app .nakula-files-sheet-footer{
+ margin-top:27px;font-size:9px;color:#a0a6b0;text-align:center;letter-spacing:.08em;
+}
+#phone.in-app .nakula-files-info{
+ background:#fff;border-radius:14px;padding:18px 15px;
+}
+#phone.in-app .nakula-files-info h2{margin:0 0 14px;font-size:18px}
+#phone.in-app .nakula-files-info-row{
+ display:flex;flex-direction:column;gap:3px;padding:10px 1px;
+ border-bottom:1px solid #ecedf0;
+}
+#phone.in-app .nakula-files-info-row span{font-size:11px;color:#858b96}
+#phone.in-app .nakula-files-info-row strong{font-size:13px;font-weight:550;line-height:1.35}
+#phone.in-app .nakula-files-info p{font-size:11px;color:#838b98;line-height:1.5}
+#phone.in-app .nakula-files-actions{display:flex;gap:8px;flex-wrap:wrap}
+#phone.in-app .nakula-files-actions button,
+#phone.in-app .nakula-files-return-bar button{
+ flex:1;border:0;border-radius:12px;padding:12px 9px;
+ font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;
+ background:#e1eaf9;color:#267ae8;cursor:pointer;
+}
+#phone.in-app .nakula-files-return-bar{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:9px;margin:0 13px 15px;padding:12px 11px;
+ background:#e0f4e7;border-radius:12px;color:#347b52;font-size:11px;
+}
+#phone.in-app .nakula-files-return-bar button{flex:none;background:#c4e7d2;color:#286d43}
+#phone.in-app.harley-au-mode .nakula-files-review-callout{
+ display:flex;flex-direction:column;align-items:center;gap:6px;
+ margin:15px 5px 20px;padding:16px 14px;
+ text-align:center;border-radius:17px;
+ border:1px solid rgba(78,139,240,.28);
+ background:rgba(70,136,246,.08);
+}
+#phone.in-app.harley-au-mode .nakula-files-review-callout span{
+ color:#8fa6c7;letter-spacing:.08em;font-size:9px;font-weight:700;
+}
+#phone.in-app.harley-au-mode .nakula-files-review-callout strong{
+ color:#aecbff;font-size:14px;
+}
+#phone.in-app.harley-au-mode .nakula-files-review-callout small{
+ color:#969ba9;line-height:1.4;font-size:11px;
+}
+#phone.in-app.harley-au-mode .nakula-files-review-callout button{
+ margin-top:6px;padding:10px 18px;
+ background:#4288f5;color:white;border:0;border-radius:13px;
+ font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;
+}
+#phone.in-app.dark-ui .nakula-files-screen{background:#151518;color:#f3f3f6}
+#phone.in-app.dark-ui .nakula-files-folder,
+#phone.in-app.dark-ui .nakula-files-location-list,
+#phone.in-app.dark-ui .nakula-files-document-list,
+#phone.in-app.dark-ui .nakula-files-tabs,
+#phone.in-app.dark-ui .nakula-files-info{background:#252529}
+#phone.in-app.dark-ui .nakula-files-folder+.nakula-files-folder,
+#phone.in-app.dark-ui .nakula-files-row+.nakula-files-row{border-top-color:#35363c}
+#phone.in-app.dark-ui .nakula-files-search{background:#2e2e34}
+#phone.in-app.dark-ui .nakula-files-sheet{background:#fdfdfd;color:#252a31}
+#phone.in-app.dark-ui .nakula-files-folder strong,
+#phone.in-app.dark-ui .nakula-files-row strong{color:#f3f3f6}
+#phone.in-app.dark-ui .nakula-files-return-bar{color:#204e30}
+
+/* CHAPTER 02.2 — INVESTIGATION CHOICE AND ATTACHMENT */
+/* Preserve the iMessage bubble dimensions, typography and restored tails. */
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row .nakula-file-attachment{
+ display:flex;align-items:center;gap:9px;box-sizing:border-box;
+ max-width:min(80%,340px);width:260px;margin-top:5px;padding:10px 11px;
+ border-radius:14px;border:1px solid rgba(122,156,212,.22);
+ background:#eceef5;color:#1f2938;text-align:left;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.them .nakula-file-attachment{
+ margin-right:auto;margin-left:2px;
+}
+#phone.in-app.dark-ui.harley-au-mode .convo-scroll .bubble-row .nakula-file-attachment{
+ background:#252c38;color:#f2f4f8;border-color:rgba(157,180,226,.22);
+}
+#phone.in-app.harley-au-mode .nakula-file-attachment-icon{
+ display:flex;align-items:center;justify-content:center;flex:none;
+ width:32px;height:38px;border-radius:6px;background:#e96468;color:white;
+ font-size:10px;font-weight:750;
+}
+#phone.in-app.harley-au-mode .nakula-file-attachment>span:nth-child(2){
+ display:flex;flex:1;flex-direction:column;min-width:0;gap:3px;
+}
+#phone.in-app.harley-au-mode .nakula-file-attachment strong{
+ font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#phone.in-app.harley-au-mode .nakula-file-attachment small{
+ font-size:11px;color:#687b97;
+}
+#phone.in-app.dark-ui.harley-au-mode .nakula-file-attachment small{color:#a4b3d0}
+#phone.in-app.harley-au-mode .nakula-file-attachment>span:last-child{
+ color:#438cf4;font-size:23px;
+}
+#phone.in-app .nakula-files-decision{
+ display:flex;flex-direction:column;gap:10px;margin:20px 13px 25px;padding:18px 14px;
+ border-radius:18px;border:1px solid rgba(83,135,210,.19);
+ background:#ebf2fc;color:#182538;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app .nakula-files-decision small{
+ font-size:10px;font-weight:700;letter-spacing:.08em;color:#5d7396;
+}
+#phone.in-app .nakula-files-decision h2{
+ font-size:18px;line-height:1.25;font-weight:700;margin:0;
+}
+#phone.in-app .nakula-files-decision p{
+ font-size:12px;line-height:1.45;margin:0 0 4px;color:#556980;
+}
+#phone.in-app .nakula-files-decision button{
+ display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;
+ padding:13px;border-radius:13px;text-align:left;
+ background:white;border:1px solid #d4dff0;color:#225ba0;cursor:pointer;
+ font-family:inherit;
+}
+#phone.in-app .nakula-files-decision button strong{font-size:13px;font-weight:650}
+#phone.in-app .nakula-files-decision button span{font-size:11px;color:#6c778e}
+#phone.in-app .nakula-files-decision button:active{opacity:.7}
+#phone.in-app .nakula-files-decision button:focus-visible,
+#phone.in-app .nakula-file-attachment:focus-visible{outline:2px solid #438cf4;outline-offset:2px}
+#phone.in-app.dark-ui .nakula-files-decision{
+ background:#202936;color:#f0f3fa;border-color:#35465d;
+}
+#phone.in-app.dark-ui .nakula-files-decision small,
+#phone.in-app.dark-ui .nakula-files-decision p{color:#b3c1d3}
+#phone.in-app.dark-ui .nakula-files-decision button{
+ background:#2a374a;border-color:#40536d;color:#f0f4fd;
+}
+#phone.in-app.dark-ui .nakula-files-decision button span{color:#b2c2d9}
+@media(max-width:385px){
+ #phone.in-app.harley-au-mode .convo-scroll .bubble-row .nakula-file-attachment{width:238px;padding:9px;gap:7px}
+ #phone.in-app .nakula-files-decision{margin-left:8px;margin-right:8px}
+}
+
+/* Attachment is a second, full-width item below Nirmala's bubble, not a
+   sibling displayed alongside it in the normal horizontal bubble row. */
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-has-attachment{
+ flex-direction:column;align-items:flex-start;gap:2px;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-has-attachment .bubble{
+ align-self:flex-start;
+}
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-has-attachment .nakula-file-attachment{
+ align-self:flex-start;margin-top:5px;
+}
+
+/* CHAPTER 02.3 & 02.4 — PBK BRIEFING / FAMILY RECORDS */
+#phone.in-app .nakula-case-calendar{
+ margin:24px 0 32px;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+ color:#1c2537;
+}
+#phone.in-app .nakula-case-kicker{
+ margin:5px 2px 14px;
+ font-size:10px;letter-spacing:.09em;font-weight:700;color:#868a94;
+}
+#phone.in-app .nakula-calendar-event{
+ display:flex;align-items:stretch;gap:12px;
+ margin:0 0 15px;padding:15px 13px;
+ border-radius:15px;
+ border:1px solid rgba(99,142,209,.16);
+ background:#f0f4fc;
+}
+#phone.in-app .nakula-calendar-event.family{background:#f0f4f9}
+#phone.in-app .nakula-calendar-event-time{
+ flex:none;width:43px;font-size:14px;font-weight:750;
+ color:#3985ef;line-height:1.35;
+}
+#phone.in-app .nakula-calendar-event-time span{
+ display:block;color:#9097a3;font-size:11px;font-weight:500;
+}
+#phone.in-app .nakula-calendar-event-body{
+ display:flex;flex-direction:column;gap:7px;
+ border-left:3px solid #4e94ef;padding-left:10px;flex:1;min-width:0;
+}
+#phone.in-app .nakula-calendar-event.family .nakula-calendar-event-body{border-color:#bc6475}
+#phone.in-app .nakula-calendar-event-body strong{
+ font-size:14px;line-height:1.4;font-weight:700;
+}
+#phone.in-app .nakula-calendar-event-body small{
+ color:#7a8190;font-size:11px;line-height:1.4;
+}
+#phone.in-app .nakula-calendar-event-body p{
+ margin:1px 0 4px;
+ color:#626c80;font-size:12px;line-height:1.5;
+}
+#phone.in-app .nakula-calendar-event-body button,
+#phone.in-app .nakula-calendar-meeting button{
+ display:block;border:0;border-radius:10px;
+ width:100%;min-height:39px;
+ padding:9px 10px;
+ text-align:center;
+ font:650 12px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ color:#fff;background:#438bf5;cursor:pointer;
+}
+#phone.in-app .nakula-calendar-event-body button:active,
+#phone.in-app .nakula-calendar-meeting button:active{opacity:.7}
+#phone.in-app .nakula-calendar-complete{
+ display:inline-block;margin-top:4px;font-size:11px;
+ font-weight:650;color:#568777;
+}
+#phone.in-app .nakula-calendar-meeting{
+ display:flex;flex-direction:column;gap:13px;
+ padding:18px 16px;margin:16px 0 22px;
+ border-radius:16px;border:1px solid rgba(84,133,198,.22);
+ background:#f5f7fc;
+}
+#phone.in-app .nakula-calendar-meeting>small{
+ color:#7b8798;font-size:10px;font-weight:700;letter-spacing:.075em;
+}
+#phone.in-app .nakula-calendar-meeting h3{
+ margin:0;color:#202d45;font-size:19px;line-height:1.25;
+}
+#phone.in-app .nakula-calendar-meeting p{
+ color:#38485e;font-size:13px;line-height:1.55;margin:0;
+}
+#phone.in-app .nakula-case-muted{font-size:12px;color:#8b91a0}
+#phone.in-app.dark-ui .nakula-case-calendar{color:#f0f3f8}
+#phone.in-app.dark-ui .nakula-calendar-event{
+ background:#222936;border-color:#3a4557;
+}
+#phone.in-app.dark-ui .nakula-calendar-event.family{background:#272b35}
+#phone.in-app.dark-ui .nakula-calendar-event-body p{color:#bac1cf}
+#phone.in-app.dark-ui .nakula-calendar-event-body small{color:#959ead}
+#phone.in-app.dark-ui .nakula-calendar-meeting{
+ background:#242c39;border-color:#3c4c61;
+}
+#phone.in-app.dark-ui .nakula-calendar-meeting h3{color:#f3f5fc}
+#phone.in-app.dark-ui .nakula-calendar-meeting p{color:#d6dce8}
+#phone.in-app.dark-ui .nakula-calendar-complete{color:#9fc9b2}
+#phone.in-app .nakula-calendar-event button:focus-visible,
+#phone.in-app .nakula-calendar-meeting button:focus-visible{
+ outline:2px solid #4394ff;outline-offset:2px;
+}
+@media(max-width:385px){
+ #phone.in-app .nakula-calendar-event{gap:8px;padding:12px 9px}
+ #phone.in-app .nakula-calendar-event-time{width:38px;font-size:13px}
+ #phone.in-app .nakula-calendar-event-body{padding-left:8px}
+}
+
+/* CHAPTER 02.4 — AIRDROP-INSPIRED NEW TASK SHEET */
+#phone .nakula-family-task-overlay{
+ position:absolute;inset:0;z-index:260;
+ display:flex;align-items:center;justify-content:center;
+ padding:18px 21px;
+ box-sizing:border-box;
+ isolation:isolate;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+ -webkit-font-smoothing:antialiased;
+}
+#phone .nakula-family-task-overlay[hidden]{display:none!important}
+#phone .nakula-family-task-backdrop{
+ position:absolute;inset:0;z-index:0;
+ background:rgba(0,0,0,.53);
+ -webkit-backdrop-filter:blur(13px);
+ backdrop-filter:blur(13px);
+}
+#phone .nakula-family-task-dialog{
+ position:relative;z-index:1;
+ width:100%;max-width:340px;
+ display:flex;flex-direction:column;align-items:stretch;
+ overflow:hidden;
+ padding:22px 17px 13px;
+ box-sizing:border-box;
+ border:1px solid rgba(240,246,255,.16);
+ border-radius:27px;
+ background:linear-gradient(160deg,rgba(53,58,70,.97),rgba(30,33,41,.99));
+ color:#f9fbff;
+ box-shadow:0 18px 54px rgba(0,0,0,.57),inset 0 1px rgba(255,255,255,.12);
+ text-align:center;
+ animation:nakula-task-enter .28s cubic-bezier(.18,.8,.25,1) both;
+}
+@keyframes nakula-task-enter{
+ from{opacity:0;transform:translateY(14px) scale(.965)}
+ to{opacity:1;transform:translateY(0) scale(1)}
+}
+#phone .nakula-family-task-app-icon{
+ width:56px;height:56px;
+ display:grid;place-items:center;
+ align-self:center;
+ margin-bottom:13px;
+ border-radius:17px;
+ background:linear-gradient(145deg,#61a2ff,#2674ed);
+ box-shadow:0 6px 19px rgba(40,124,244,.29),inset 0 1px 1px rgba(255,255,255,.32);
+ font-size:31px;font-weight:700;
+ color:white;
+}
+#phone .nakula-family-task-app-icon span{line-height:1}
+#phone .nakula-family-task-overline{
+ margin:0 0 8px;
+ font-size:10px;font-weight:750;letter-spacing:.16em;
+ color:#a7c9ff;
+}
+#phone .nakula-family-task-dialog h2{
+ margin:0 0 9px;
+ font-size:21px;line-height:1.2;font-weight:700;
+ letter-spacing:-.03em;
+ color:#fff;
+}
+#phone .nakula-family-task-dialog p{
+ margin:0 auto 19px;
+ max-width:255px;
+ font-size:12.5px;line-height:1.5;
+ color:#d0d5e0;
+}
+#phone .nakula-family-task-options{
+ display:flex;flex-direction:column;gap:9px;
+ text-align:left;
+}
+#phone .nakula-family-task-options button{
+ width:100%;min-height:74px;
+ box-sizing:border-box;display:flex;align-items:center;gap:10px;
+ padding:12px 10px;
+ border-radius:16px;
+ border:1px solid rgba(165,190,240,.15);
+ background:rgba(104,125,166,.18);
+ color:#fff;
+ cursor:pointer;
+ font:inherit;
+ -webkit-tap-highlight-color:transparent;
+}
+#phone .nakula-family-task-options button:active{
+ background:rgba(105,147,228,.29);
+ transform:scale(.993);
+}
+#phone .nakula-family-task-option-icon{
+ flex:none;width:30px;height:30px;
+ border-radius:10px;display:grid;place-items:center;
+ color:#bfd9ff;background:rgba(72,139,243,.23);
+ font-size:11px;font-weight:800;
+}
+#phone .nakula-family-task-options button>span:nth-child(2){
+ flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;
+}
+#phone .nakula-family-task-options strong{
+ font-size:13px;line-height:1.27;font-weight:650;
+}
+#phone .nakula-family-task-options small{
+ color:#bec8d9;font-size:11px;line-height:1.4;
+}
+#phone .nakula-family-task-chevron{
+ font-size:23px;line-height:1;color:#b3ccf8;
+}
+#phone .nakula-family-task-later{
+ align-self:center;min-height:42px;width:100%;
+ margin:11px 0 0;
+ background:transparent;color:#a8caff;
+ border:0;border-top:1px solid rgba(255,255,255,.12);
+ padding:9px;
+ font:650 13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;
+}
+#phone .nakula-family-task-options button:focus-visible,
+#phone .nakula-family-task-later:focus-visible{
+ outline:2px solid #99caff;outline-offset:2px;
+}
+#phone.in-app .nakula-family-task-banner{
+ display:flex;flex-direction:column;gap:5px;
+ margin:12px 14px 14px;padding:14px 15px;
+ border:1px solid rgba(90,152,255,.29);border-radius:16px;
+ background:linear-gradient(145deg,#e9f1ff,#dceaff);
+ box-shadow:0 5px 15px rgba(30,93,182,.10);
+ color:#183b68;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app .nakula-family-task-banner>span{
+ color:#457fc8;font-size:10px;font-weight:750;letter-spacing:.12em;
+}
+#phone.in-app .nakula-family-task-banner strong{
+ font-size:15px;font-weight:700;
+}
+#phone.in-app .nakula-family-task-banner small{
+ font-size:11px;color:#5879a3;line-height:1.4;
+}
+#phone.in-app .nakula-family-task-banner button{
+ margin-top:8px;padding:10px;
+ border:0;border-radius:10px;
+ background:#438af4;color:white;
+ font:650 13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;
+}
+#phone.in-app.dark-ui .nakula-family-task-banner{
+ background:linear-gradient(145deg,#23354f,#1c2a3e);
+ color:#f4f7fd;border-color:rgba(120,163,223,.33);
+}
+#phone.in-app.dark-ui .nakula-family-task-banner small{color:#b4c8e2}
+#phone.in-app.dark-ui .nakula-family-task-banner>span{color:#99bdfa}
+#phone.in-app .nakula-calendar-task-open{
+ background:#416cb2!important;
+ margin-top:2px;
+}
+@media(prefers-reduced-motion:reduce){
+ #phone .nakula-family-task-dialog{animation:none}
+}
+@media(max-width:385px){
+ #phone .nakula-family-task-overlay{padding:15px 15px}
+ #phone .nakula-family-task-dialog{padding:20px 13px 11px;border-radius:24px}
+ #phone .nakula-family-task-dialog h2{font-size:20px}
+}
+
+/* FILES — PHASE-LOCAL ACTIONS AND PERSISTENT READ STATES */
+/* Reading a document changes only its row; it never disables reopening. */
+#phone.in-app .nakula-files-row.is-read{
+ background:rgba(130,139,155,.055);
+}
+#phone.in-app .nakula-files-row.is-read .nakula-files-row-copy strong{
+ color:#878e99;
+ font-weight:500;
+}
+#phone.in-app .nakula-files-row.is-read .nakula-files-row-copy small{
+ color:#a3a8b1;
+}
+#phone.in-app .nakula-files-row.is-read .nakula-files-doc-icon{
+ background:#9298a1;
+ opacity:.69;
+}
+#phone.in-app .nakula-files-row.is-read .nakula-files-chevron{
+ color:#bfc3c9;
+}
+#phone.in-app .nakula-files-read-indicator{
+ flex:none;
+ font:600 10px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ letter-spacing:.01em;
+ color:#808a99;
+ white-space:nowrap;
+}
+#phone.in-app.dark-ui .nakula-files-row.is-read{
+ background:rgba(166,173,186,.035);
+}
+#phone.in-app.dark-ui .nakula-files-row.is-read .nakula-files-row-copy strong{
+ color:#9196a1;
+}
+#phone.in-app.dark-ui .nakula-files-row.is-read .nakula-files-row-copy small{
+ color:#777e8c;
+}
+#phone.in-app.dark-ui .nakula-files-read-indicator{color:#8998a8}
+#phone.in-app.dark-ui .nakula-files-row.is-read .nakula-files-doc-icon{
+ background:#767f90;opacity:.55;
+}
+#phone.in-app .nakula-files-row.is-read:active{
+ background:rgba(70,136,246,.13);
+}
+/* Only the currently actionable return appears, above the file list.
+   Old green status bars are no longer left behind as chapters progress. */
+#phone.in-app .nakula-files-active-action{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:9px;
+ padding:11px 12px;
+ margin:12px 15px 7px;
+ border-radius:13px;
+ background:#edf3ff;
+ border:1px solid rgba(94,150,242,.16);
+ color:#5f6d87;
+ font:500 11px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app .nakula-files-active-action span{flex:1}
+#phone.in-app .nakula-files-active-action button{
+ border:0;border-radius:10px;padding:9px 11px;
+ background:#4489f4;color:#fff;
+ font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;flex:none;
+}
+#phone.in-app.dark-ui .nakula-files-active-action{
+ background:#263246;border-color:#334b68;color:#bbcae0;
+}
+#phone.in-app .nakula-files-active-action button:focus-visible{
+ outline:2px solid #8bbdff;outline-offset:2px;
+}
+@media(max-width:385px){
+ #phone.in-app .nakula-files-active-action{margin-left:9px;margin-right:9px;flex-wrap:wrap}
+ #phone.in-app .nakula-files-active-action button{width:100%}
+}
+
+/* CHAPTER 02.5 — UNKNOWN MENTARI PHOTO */
+/* The image is the exact portrait already present in Nakula's gallery.
+   Only the Chapter 02.5 incoming attachment uses these rules. */
+#phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-has-attachment .nakula-mentari-photo-block{
+ align-self:flex-start;
+ display:flex;
+ flex-direction:column;
+ gap:9px;
+ margin:7px 0 12px 3px;
+ width:min(80%,280px);
+ max-width:calc(100% - 18px);
+}
+#phone.in-app.harley-au-mode .nakula-mentari-image{
+ appearance:none;
+ -webkit-appearance:none;
+ display:block;
+ width:100%;
+ overflow:hidden;
+ border:1px solid rgba(190,202,227,.28);
+ border-radius:18px;
+ padding:0;
+ background:#171719;
+ cursor:pointer;
+ box-shadow:0 3px 13px rgba(0,0,0,.18);
+}
+#phone.in-app.harley-au-mode .nakula-mentari-image img{
+ display:block;
+ width:100%;
+ max-height:270px;
+ aspect-ratio:4/5;
+ object-fit:cover;
+ object-position:center;
+ border-radius:inherit;
+}
+#phone.in-app.harley-au-mode .nakula-mentari-actions{
+ display:flex;align-items:stretch;gap:8px;
+}
+#phone.in-app.harley-au-mode .nakula-mentari-actions button{
+ border:0;
+ border-radius:12px;
+ padding:10px 9px;
+ min-height:40px;
+ background:#2d3e5a;
+ color:#e0ebfc;
+ text-align:center;
+ flex:1;
+ font:600 12px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;
+}
+#phone.in-app.harley-au-mode .nakula-mentari-actions button:last-child{
+ background:#26332e;
+ color:#b6d4c2;
+}
+#phone.in-app.harley-au-mode .nakula-mentari-image:focus-visible,
+#phone.in-app.harley-au-mode .nakula-mentari-actions button:focus-visible{
+ outline:2px solid #7aafff;
+ outline-offset:2px;
+}
+#phone.in-app.harley-au-mode .nakula-mentari-actions button:active{
+ transform:scale(.985);
+ opacity:.77;
+}
+#phone.in-app.harley-au-mode:not(.dark-ui) .nakula-mentari-actions button{
+ background:#e7effc;color:#3675c6;
+}
+#phone.in-app.harley-au-mode:not(.dark-ui) .nakula-mentari-actions button:last-child{
+ background:#edf4eb;color:#4b8869;
+}
+@media(max-width:385px){
+ #phone.in-app.harley-au-mode .convo-scroll .bubble-row.chat-has-attachment .nakula-mentari-photo-block{width:min(83%,256px)}
+ #phone.in-app.harley-au-mode .nakula-mentari-image img{max-height:245px}
+}
+
+/* CHAPTER 02.6 — THE SETTLEMENT OFFER IN MAIL */
+#phone .nakula-offer-notification{
+ position:absolute;z-index:222;top:54px;left:12px;right:12px;
+ display:flex;align-items:center;gap:10px;padding:11px;
+ background:rgba(39,44,58,.91);color:#fff;
+ border-radius:18px;border:1px solid rgba(255,255,255,.12);
+ box-shadow:0 8px 32px rgba(0,0,0,.28);
+ -webkit-backdrop-filter:blur(17px);
+ backdrop-filter:blur(17px);
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ text-align:left;cursor:pointer;
+}
+#phone .nakula-offer-notification[hidden]{display:none!important}
+#phone .nakula-offer-icon{
+ width:39px;height:39px;display:grid;place-items:center;flex:none;
+ background:linear-gradient(150deg,#579eff,#216edd);border-radius:11px;
+ color:white;font-size:23px;
+}
+#phone .nakula-offer-notice-text{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+#phone .nakula-offer-notice-text strong{font-size:11px;font-weight:720;letter-spacing:.01em}
+#phone .nakula-offer-notice-text small{font-size:12px;color:#dae1ef}
+#phone .nakula-offer-notice-time{font-size:10px;color:#afbbcc;align-self:flex-start}
+#phone .nakula-offer-notification:focus-visible{outline:2px solid #92c8ff;outline-offset:2px}
+#phone.in-app .nakula-mail-case{
+ padding:5px 0 25px;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+ color:#1c2839;
+}
+#phone.in-app .nakula-mail-case-head{padding:25px 20px 16px}
+#phone.in-app .nakula-mail-case-head span{
+ font-size:10px;font-weight:650;color:#8594a8;letter-spacing:.08em;
+}
+#phone.in-app .nakula-mail-case-head h1{
+ font-size:30px;font-weight:750;margin:5px 0 2px;letter-spacing:-.035em;
+}
+#phone.in-app .nakula-mail-case-head small{font-size:11px;color:#8490a2}
+#phone.in-app .nakula-mail-offer-row{
+ width:100%;display:flex;align-items:start;gap:9px;
+ border:0;border-block:1px solid #e3e8f0;
+ background:#fff;text-align:left;
+ padding:14px 15px;min-height:100px;
+ font:inherit;color:#1b2738;cursor:pointer;
+}
+#phone.in-app .nakula-mail-unread-dot{
+ flex:none;width:8px;height:8px;margin-top:9px;
+ border-radius:50%;background:#3585f9;
+}
+#phone.in-app .nakula-mail-unread-placeholder{width:8px;flex:none}
+#phone.in-app .nakula-mail-offer-row-copy{
+ display:flex;flex:1;flex-direction:column;gap:4px;min-width:0;
+}
+#phone.in-app .nakula-mail-offer-row-copy strong{font-size:15px;font-weight:710}
+#phone.in-app .nakula-mail-offer-row-copy b{font-size:13px;font-weight:610}
+#phone.in-app .nakula-mail-offer-row-copy small{
+ color:#7e8898;font-size:11px;line-height:1.45;
+}
+#phone.in-app .nakula-mail-offer-row time{
+ flex:none;color:#477dca;font-size:11px;margin-top:3px;
+}
+#phone.in-app .nakula-mail-offer-row:active{opacity:.76}
+#phone.in-app .nakula-mail-personal{
+ margin:28px 18px 0;border-top:1px solid #d7dce5;
+}
+#phone.in-app .nakula-mail-personal>summary{
+ cursor:pointer;color:#6e7d90;
+ font-size:12px;font-weight:650;padding:16px 0;
+}
+#phone.in-app .nakula-mail-personal>div,
+#phone.in-app .nakula-mail-personal>p,
+#phone.in-app .nakula-mail-personal>form{max-width:100%;box-sizing:border-box}
+#phone.in-app .nakula-mail-letter{padding:0 0 24px}
+#phone.in-app .nakula-mail-letter-top{padding:20px 18px 15px;border-bottom:1px solid #dfe3ea}
+#phone.in-app .nakula-mail-letter-top>small{
+ font-size:10px;letter-spacing:.08em;color:#8693a8;font-weight:680;
+}
+#phone.in-app .nakula-mail-letter-top h2{
+ font-size:20px;line-height:1.27;letter-spacing:-.02em;
+ font-weight:750;margin:10px 0 16px;
+}
+#phone.in-app .nakula-mail-sender{display:flex;align-items:center;gap:10px}
+#phone.in-app .nakula-mail-sender-avatar{
+ flex:none;width:37px;height:37px;display:grid;place-items:center;
+ border-radius:50%;background:#515d74;color:white;font-size:18px;font-weight:710;
+}
+#phone.in-app .nakula-mail-sender>span:last-child{min-width:0;display:flex;flex-direction:column;gap:3px}
+#phone.in-app .nakula-mail-sender strong{font-size:13px;font-weight:710}
+#phone.in-app .nakula-mail-sender small{font-size:11px;color:#8794a6}
+#phone.in-app .nakula-mail-letter-body{
+ padding:15px 20px 7px;
+ font-size:13px;line-height:1.7;color:#333f52;
+}
+#phone.in-app .nakula-mail-letter-body p{margin:0 0 17px}
+#phone.in-app .nakula-mail-pdf{
+ display:flex;align-items:center;gap:9px;
+ width:calc(100% - 36px);margin:0 18px 16px;padding:12px;
+ box-sizing:border-box;border-radius:14px;border:1px solid #dae2ef;
+ background:#e9f0fc;color:#294267;text-align:left;font:inherit;cursor:pointer;
+}
+#phone.in-app .nakula-mail-pdf>span:first-child{
+ flex:none;width:38px;height:42px;border-radius:8px;
+ background:#e26b6b;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:750;
+}
+#phone.in-app .nakula-mail-pdf>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+#phone.in-app .nakula-mail-pdf strong{font-size:12px;word-break:break-word}
+#phone.in-app .nakula-mail-pdf small{font-size:11px;color:#697a93}
+#phone.in-app .nakula-mail-pdf>span:last-child{font-size:23px;color:#4384ec}
+#phone.in-app .nakula-mail-task-info{
+ padding:15px 17px;border-radius:14px;
+ margin:14px 18px;background:#edf3fd;color:#617793;
+ font-size:12px;line-height:1.5;
+}
+#phone.in-app .nakula-mail-decision,
+#phone.in-app .nakula-mail-decision-complete{
+ display:flex;flex-direction:column;gap:10px;
+ margin:14px 18px;padding:17px 14px;
+ border:1px solid #d2def2;border-radius:17px;background:#eff5ff;
+}
+#phone.in-app .nakula-mail-decision>small{font-size:10px;color:#5887c0;font-weight:750;letter-spacing:.09em}
+#phone.in-app .nakula-mail-decision h3{font-size:16px;line-height:1.35;margin:0;font-weight:750}
+#phone.in-app .nakula-mail-decision p,
+#phone.in-app .nakula-mail-decision-complete p{
+ font-size:11px;line-height:1.55;color:#62738a;margin:0 0 3px;
+}
+#phone.in-app .nakula-mail-decision button{
+ width:100%;padding:12px;border-radius:13px;
+ border:1px solid #d3dff2;background:#fff;text-align:left;
+ display:flex;flex-direction:column;gap:4px;color:#2d5b9a;
+ cursor:pointer;font-family:inherit;
+}
+#phone.in-app .nakula-mail-decision button strong{font-size:12px;font-weight:720}
+#phone.in-app .nakula-mail-decision button span{font-size:11px;line-height:1.45;color:#70849e}
+#phone.in-app .nakula-mail-decision-complete span{font-size:11px;color:#438b72}
+#phone.in-app .nakula-mail-decision-complete>strong{font-size:15px;font-weight:720}
+#phone.in-app .nakula-mail-decision-complete button{
+ min-height:43px;border:0;border-radius:11px;
+ background:#4389ed;color:white;font-size:12px;font-weight:680;cursor:pointer;
+}
+#phone.in-app .nakula-mail-case button:focus-visible{
+ outline:2px solid #559afa;outline-offset:2px;
+}
+#phone.in-app.dark-ui .nakula-mail-case{color:#f2f3f8}
+#phone.in-app.dark-ui .nakula-mail-case-head span,
+#phone.in-app.dark-ui .nakula-mail-case-head small{color:#929eaf}
+#phone.in-app.dark-ui .nakula-mail-offer-row{
+ border-color:#333943;background:#202127;color:#f3f5f8;
+}
+#phone.in-app.dark-ui .nakula-mail-offer-row-copy small{color:#929aab}
+#phone.in-app.dark-ui .nakula-mail-personal{border-color:#383d48}
+#phone.in-app.dark-ui .nakula-mail-personal>summary{color:#9da9bd}
+#phone.in-app.dark-ui .nakula-mail-letter-top{border-color:#343943}
+#phone.in-app.dark-ui .nakula-mail-letter-top>small,
+#phone.in-app.dark-ui .nakula-mail-sender small{color:#959dad}
+#phone.in-app.dark-ui .nakula-mail-letter-body{color:#e4e7ee}
+#phone.in-app.dark-ui .nakula-mail-pdf{
+ background:#273447;color:#f4f6fb;border-color:#38475e;
+}
+#phone.in-app.dark-ui .nakula-mail-pdf small{color:#adbcd1}
+#phone.in-app.dark-ui .nakula-mail-task-info{
+ background:#283349;color:#c1cde0;
+}
+#phone.in-app.dark-ui .nakula-mail-decision,
+#phone.in-app.dark-ui .nakula-mail-decision-complete{
+ background:#212c3d;color:#f0f4fa;border-color:#3a4a63;
+}
+#phone.in-app.dark-ui .nakula-mail-decision p,
+#phone.in-app.dark-ui .nakula-mail-decision-complete p{color:#afc0d7}
+#phone.in-app.dark-ui .nakula-mail-decision button{
+ background:#304058;border-color:#456181;color:#f5f8fd;
+}
+#phone.in-app.dark-ui .nakula-mail-decision button span{color:#b4c4da}
+@media(max-width:385px){
+ #phone .nakula-offer-notification{left:8px;right:8px;gap:7px;padding:9px}
+ #phone.in-app .nakula-mail-letter-body{padding-left:16px;padding-right:16px}
+ #phone.in-app .nakula-mail-pdf{width:calc(100% - 26px);margin-left:13px;margin-right:13px}
+ #phone.in-app .nakula-mail-decision,#phone.in-app .nakula-mail-decision-complete{
+  margin-left:13px;margin-right:13px;
+ }
+}
+
+/* DAILY CASE NOTES — iOS Notes story recap indicators */
+/* The NEW pill is attached only to unread story summaries. Personal notes
+   retain the original iOS Notes rendering and can still be edited. */
+#phone .app-button[data-app="notes"]{position:relative;overflow:visible}
+#phone .app-button[data-app="notes"] .app-icon{overflow:hidden}
+#phone .nakula-daily-home-badge{
+ position:absolute;z-index:9;top:-9px;right:-7px;
+ display:grid;place-items:center;
+ width:22px;height:22px;min-width:22px;
+ padding:0 2px;box-sizing:border-box;
+ border-radius:999px;
+ background:#ff3b30;color:white;
+ border:1.5px solid rgba(255,255,255,.86);
+ box-shadow:0 2px 6px #0004;
+ pointer-events:none;
+ font:600 12px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app .nakula-daily-note-row{
+ position:relative;
+ min-width:0;
+}
+#phone.in-app .nakula-daily-note-row.nakula-daily-note-unread .row-main strong{
+ font-weight:720;
+}
+#phone.in-app .nakula-daily-note-badge{
+ display:inline-flex;align-items:center;justify-content:center;
+ flex:none;
+ border-radius:7px;
+ padding:5px 7px;
+ margin:0 4px 0 6px;
+ background:#fff1bd;
+ color:#8a6616;
+ font:750 9px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ letter-spacing:.045em;
+}
+#phone.in-app.dark-ui .nakula-daily-note-badge{
+ background:rgba(255,207,80,.17);
+ color:#e9c76f;
+}
+#phone.in-app .nakula-daily-note-description{
+ margin:2px 0 18px;
+ color:#9c8336;
+ letter-spacing:.06em;
+ font:700 10px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app.dark-ui .nakula-daily-note-description{color:#e6c96e}
+#phone.in-app .nakula-daily-note-row .row-main{
+ min-width:0;flex:1;
+}
+#phone.in-app .nakula-daily-note-row .row-main strong,
+#phone.in-app .nakula-daily-note-row .row-sub{
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+@media(max-width:385px){
+ #phone.in-app .nakula-daily-note-badge{padding:4px 5px;margin-inline:4px;font-size:8px}
+}
+
+/* CHAPTER 02.7 — PAGE 312 READER AND CHAPTER END */
+#phone.in-app .nakula-page312-preview{padding-bottom:17px}
+#phone.in-app .nakula-page312-reader{
+ display:flex;flex-direction:column;gap:12px;
+ padding:3px 0 10px;color:#eef1f7;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app .nakula-page312-overline{
+ color:#94a7bd;letter-spacing:.12em;font-weight:730;
+ font-size:9px;padding:0 3px;
+}
+#phone.in-app .nakula-page312-paper{
+ background:#f9f8f3;
+ color:#32343d;
+ min-height:330px;
+ box-sizing:border-box;
+ display:flex;flex-direction:column;
+ border-radius:3px;
+ padding:22px 20px 15px;
+ box-shadow:0 4px 18px #0003;
+}
+#phone.in-app .nakula-page312-page-title{
+ font-weight:790;font-size:9px;
+ letter-spacing:.075em;line-height:1.55;
+ color:#666c77;
+ border-bottom:1px solid #bbbcc2;
+ padding:0 0 12px;
+}
+#phone.in-app .nakula-page312-paper h2{
+ font-size:19px;letter-spacing:-.02em;
+ line-height:1.24;font-weight:760;
+ margin:14px 0;
+ color:#262c37;
+}
+#phone.in-app .nakula-page312-paper p{
+ font-size:12px;line-height:1.63;
+ margin:0 0 13px;
+}
+#phone.in-app .nakula-page312-highlight{
+ padding:12px 10px;margin:5px 0 15px;
+ border-left:3px solid #cba748;
+ background:#fff0bc;
+ color:#584618;
+ font-size:11px;
+ font-weight:600;
+ line-height:1.45;
+}
+#phone.in-app .nakula-page312-mention{
+ padding:10px;margin:0 0 12px;
+ border:1px solid #cdd4db;
+ border-radius:4px;
+ font-size:11px;line-height:1.6;color:#3b424a;
+}
+#phone.in-app .nakula-page312-paper-footer{
+ margin-top:auto;
+ padding-top:15px;
+ border-top:1px solid #ced2d5;
+ display:flex;align-items:center;justify-content:space-between;
+ color:#818995;font-size:9px;letter-spacing:.06em;
+}
+#phone.in-app .nakula-page312-controls{
+ display:flex;align-items:center;gap:5px;
+ padding:1px 0;
+ width:100%;
+ min-width:0;
+}
+#phone.in-app .nakula-page312-controls>button{
+ flex:none;display:grid;place-items:center;
+ width:32px;height:40px;border-radius:10px;
+ border:1px solid #52637c;background:#2e3c51;
+ color:#e4eafa;font-size:24px;cursor:pointer;
+}
+#phone.in-app .nakula-page312-controls button:disabled{opacity:.38;cursor:default}
+#phone.in-app .nakula-page312-jump{
+ flex:1;min-width:0;display:flex;align-items:center;
+ justify-content:space-between;gap:5px;
+ padding:5px;border-radius:10px;
+ background:#2d3544;border:1px solid #525c6d;
+ box-sizing:border-box;
+}
+#phone.in-app .nakula-page312-jump label,
+#phone.in-app .nakula-page312-jump span{
+ font-size:10px;color:#d5dce9;white-space:nowrap;
+}
+/* Keep page numbers legible in both iOS appearances. The global
+   dark-mode input rule otherwise paints white text on this light field. */
+#phone.in-app .nakula-page312-jump input,
+#phone.in-app.dark-ui .nakula-page312-jump input{
+ flex:1;min-width:0;width:43px;
+ border-radius:6px;border:1px solid #6c7890;
+ background:#ffffff;
+ color:#172033;
+ -webkit-text-fill-color:#172033;
+ caret-color:#2563eb;
+ opacity:1;
+ height:30px;box-sizing:border-box;
+ font-size:14px;font-weight:700;text-align:center;
+ padding:2px 4px;
+ appearance:textfield;
+ -webkit-appearance:none;
+}
+#phone.in-app .nakula-page312-jump input:focus,
+#phone.in-app.dark-ui .nakula-page312-jump input:focus{
+ background:#ffffff;
+ color:#172033;
+ -webkit-text-fill-color:#172033;
+ border-color:#3b82f6;
+ box-shadow:inset 0 0 0 1px #3b82f6;
+}
+#phone.in-app .nakula-page312-jump input::selection,
+#phone.in-app.dark-ui .nakula-page312-jump input::selection{
+ background:#a9d0ff;
+ color:#172033;
+ -webkit-text-fill-color:#172033;
+}
+#phone.in-app .nakula-page312-jump input::-webkit-outer-spin-button,
+#phone.in-app .nakula-page312-jump input::-webkit-inner-spin-button{
+ -webkit-appearance:none;margin:0;
+}
+#phone.in-app .nakula-page312-jump button{
+ flex:none;padding:8px;border:0;border-radius:7px;
+ font-size:11px;font-weight:750;
+ background:#4388ef;color:white;cursor:pointer;
+}
+#phone.in-app .nakula-page312-hint{
+ font-size:11px;line-height:1.5;color:#b6c5d8;
+ margin:0 3px 4px;
+}
+#phone.in-app .nakula-page312-capture,
+#phone.in-app .nakula-page312-found button{
+ width:100%;min-height:44px;
+ border:0;border-radius:12px;
+ font-size:12px;font-weight:750;
+ color:#fff;background:#367adf;
+ padding:10px;cursor:pointer;
+}
+#phone.in-app .nakula-page312-found{
+ display:flex;flex-direction:column;gap:8px;
+ padding:13px;border:1px solid #52647d;
+ border-radius:12px;background:#293c53;color:#dae7f6;
+}
+#phone.in-app .nakula-page312-found strong{font-size:12px}
+#phone.in-app .nakula-page312-found span{font-size:11px;line-height:1.45}
+#phone.in-app .nakula-page312-controls button:focus-visible,
+#phone.in-app .nakula-page312-capture:focus-visible,
+#phone.in-app .nakula-page312-found button:focus-visible{
+ outline:2px solid #95c8ff;outline-offset:2px;
+}
+#phone.in-app .nakula-page312-preview .nakula-files-preview-top{word-break:break-word}
+#phone .nakula-ch02-finale{
+ position:absolute;inset:0;z-index:250;
+ box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+ padding:25px;
+ background:#090b10;
+ color:#f8f8fa;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;
+ opacity:0;
+ transition:opacity 1000ms ease-in-out;
+}
+#phone .nakula-ch02-finale[hidden]{display:none!important}
+#phone .nakula-ch02-finale.visible{opacity:1}
+#phone .nakula-ch02-finale-inner{
+ display:flex;flex-direction:column;align-items:center;
+ gap:22px;text-align:center;max-width:320px;
+ width:100%;
+}
+#phone .nakula-ch02-finale-inner>small{
+ font-size:11px;color:#9097a6;letter-spacing:.23em;
+ font-weight:660;
+}
+#phone .nakula-ch02-finale-inner h2{
+ margin:0;font-weight:620;font-size:27px;line-height:1.1;
+ letter-spacing:.065em;color:#f6f7fb;
+}
+#phone .nakula-ch02-finale-rule{
+ width:62px;height:1px;background:#4a4e58;
+}
+#phone .nakula-ch02-finale-inner p{
+ color:#bdc6d5;font-size:14px;line-height:1.6;
+ font-style:italic;
+}
+#phone .nakula-ch02-finale-inner span{
+ color:#747e91;font-size:11px;letter-spacing:.025em;
+}
+#phone .nakula-ch02-finale-inner button{
+ margin-top:10px;width:100%;
+ padding:13px 12px;border:1px solid #495b76;
+ border-radius:13px;background:#28354c;
+ color:#f3f5fb;font-size:12px;font-weight:670;
+ cursor:pointer;
+}
+#phone .nakula-ch02-finale-inner button:focus-visible{
+ outline:2px solid #94beff;outline-offset:2px;
+}
+@media(max-width:385px){
+ #phone.in-app .nakula-page312-paper{padding:15px;min-height:300px}
+ #phone.in-app .nakula-page312-controls{gap:4px}
+ #phone.in-app .nakula-page312-jump{gap:3px;padding:3px}
+ #phone.in-app .nakula-page312-jump button{padding:8px 6px}
+ #phone.in-app .nakula-page312-controls>button{width:27px}
+}
+@media(prefers-reduced-motion:reduce){
+ #phone .nakula-ch02-finale{transition:none}
+}
+
+/* CHAPTER 03 — EARLY MORNING CHECKLIST AND IN-GAME NEWS */
+/* Notes checklist, matching the dark iOS Notes palette. */
+#phone.in-app .nakula-day3-checklist{
+ padding:20px 19px 45px;
+ color:#202229;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app .nakula-day3-check-head{
+ display:flex;justify-content:space-between;gap:8px;align-items:center;
+ color:#a48b3c;font-size:9px;letter-spacing:.07em;font-weight:750;
+}
+#phone.in-app .nakula-day3-check-head strong{font-size:9px;letter-spacing:.04em}
+#phone.in-app .nakula-day3-checklist h1{
+ margin:16px 0 9px;font-size:25px;line-height:1.2;
+ font-weight:760;letter-spacing:-.045em;
+}
+#phone.in-app .nakula-day3-check-sub{
+ margin:0;color:#657080;font-size:12px;line-height:1.6;
+}
+#phone.in-app .nakula-day3-check-clock{
+ display:flex;align-items:center;justify-content:space-between;gap:7px;
+ margin:22px 0 10px;
+ padding:15px;border-radius:15px;
+ background:#fff2c6;border:1px solid #ebd59a;
+}
+#phone.in-app .nakula-day3-check-clock>span:first-child{
+ display:flex;flex-direction:column;gap:4px;
+}
+#phone.in-app .nakula-day3-smallclock{
+ font-size:9px;font-weight:780;letter-spacing:.12em;
+ color:#9f7b2e;
+}
+#phone.in-app .nakula-day3-check-clock strong{
+ font-size:31px;font-weight:730;letter-spacing:-.05em;color:#382f1b;
+ font-variant-numeric:tabular-nums;
+}
+#phone.in-app .nakula-day3-check-clock>span:last-child{
+ color:#7e703e;font-size:11px;white-space:nowrap;
+}
+#phone.in-app .nakula-day3-progress{
+ height:5px;border-radius:5px;
+ background:#dadde4;overflow:hidden;
+}
+#phone.in-app .nakula-day3-progress>div{
+ height:100%;border-radius:5px;background:#e7b940;
+ transition:width 250ms ease;
+}
+#phone.in-app .nakula-day3-check-rows{
+ display:flex;flex-direction:column;margin:20px 0;
+ border-radius:16px;overflow:hidden;
+ border:1px solid #e0e3ea;
+}
+#phone.in-app .nakula-day3-check-row{
+ box-sizing:border-box;
+ appearance:none;
+ width:100%;text-align:left;
+ display:flex;align-items:center;gap:11px;
+ padding:13px 10px;
+ background:white;color:#242a32;
+ border:0;border-bottom:1px solid #ebeef1;
+ font-family:inherit;
+ cursor:pointer;
+}
+#phone.in-app .nakula-day3-check-row:last-child{border-bottom:0}
+#phone.in-app .nakula-day3-check-row.is-checked{background:#f7f7f4;cursor:default}
+#phone.in-app .nakula-day3-check-circle{
+ flex:none;
+ width:21px;height:21px;display:grid;place-items:center;
+ border:2px solid #d3b449;border-radius:50%;
+ color:white;box-sizing:border-box;
+ font-size:12px;font-weight:850;
+}
+#phone.in-app .nakula-day3-check-row.is-checked .nakula-day3-check-circle{
+ background:#d1a935;border-color:#d1a935;
+}
+#phone.in-app .nakula-day3-check-copy{
+ flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;
+}
+#phone.in-app .nakula-day3-check-copy strong{
+ font-size:12px;font-weight:680;
+}
+#phone.in-app .nakula-day3-check-row.is-checked strong{
+ color:#989da6;text-decoration:line-through;
+}
+#phone.in-app .nakula-day3-check-copy small{
+ color:#8b92a0;font-size:10px;line-height:1.45;
+}
+#phone.in-app .nakula-day3-check-time{
+ flex:none;color:#c4a342;font-size:10px;font-weight:700;
+ font-variant-numeric:tabular-nums;
+}
+#phone.in-app .nakula-day3-check-foot{
+ font-size:11px;line-height:1.65;color:#85919d;padding:0 2px;
+}
+#phone.in-app .nakula-day3-ready{
+ display:flex;flex-direction:column;gap:9px;
+ padding:15px;border:1px solid #ddcf9a;border-radius:14px;
+ background:#fff7df;
+}
+#phone.in-app .nakula-day3-ready strong{color:#7c6826;font-size:13px}
+#phone.in-app .nakula-day3-ready span{font-size:11px;color:#8c815c;line-height:1.45}
+#phone.in-app .nakula-day3-ready button{
+ width:100%;min-height:42px;border-radius:10px;
+ background:#edbd3a;color:#342a14;border:0;
+ font-size:12px;font-weight:720;
+}
+#phone.in-app .nakula-day3-ready button:disabled{opacity:.48}
+#phone.in-app .nakula-day3-list-row .row-main strong{font-weight:720}
+#phone.in-app .nakula-day3-required{
+ border-radius:7px;padding:5px 7px;
+ color:#836214;background:#fff1c4;
+ white-space:nowrap;font-weight:760;font-size:9px;
+}
+#phone.in-app.dark-ui .nakula-day3-checklist{color:#f4f4f5}
+#phone.in-app.dark-ui .nakula-day3-check-sub,
+#phone.in-app.dark-ui .nakula-day3-check-foot{color:#a5a8af}
+#phone.in-app.dark-ui .nakula-day3-check-clock{background:#352f22;border-color:#645533}
+#phone.in-app.dark-ui .nakula-day3-check-clock strong{color:#ffdf89}
+#phone.in-app.dark-ui .nakula-day3-check-clock>span:last-child{color:#b5a476}
+#phone.in-app.dark-ui .nakula-day3-check-rows{border-color:#3c3e45}
+#phone.in-app.dark-ui .nakula-day3-check-row{
+ background:#222329;color:#f3f4f8;border-color:#393c45;
+}
+#phone.in-app.dark-ui .nakula-day3-check-row.is-checked{background:#272822}
+#phone.in-app.dark-ui .nakula-day3-check-copy small{color:#969aa5}
+#phone.in-app.dark-ui .nakula-day3-ready{background:#2b2a23;border-color:#59503a}
+#phone.in-app.dark-ui .nakula-day3-ready strong{color:#f0d277}
+#phone.in-app.dark-ui .nakula-day3-ready span{color:#b4a98b}
+#phone.in-app.dark-ui .nakula-day3-required{background:#433a24;color:#eac966}
+#phone.in-app .nakula-day3-check-row:focus-visible,
+#phone.in-app .nakula-day3-ready button:focus-visible{
+ outline:2px solid #efbf49;outline-offset:-2px;
+}
+/* Safari fictional news article: simple newspaper editorial typography. */
+#phone.in-app .nakula-day3-news-link .nakula-file-attachment-icon{
+ width:40px;font-size:9px;font-weight:830;
+ background:#30476a;color:#edf3ff;
+}
+#phone.in-app .nakula-day3-safari-feature{
+ margin:10px 0 26px;padding:17px 15px;
+ border-radius:15px;
+ background:#17233a;color:#eaf0fb;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app .nakula-day3-safari-feature>span{
+ font-size:9px;font-weight:770;letter-spacing:.1em;color:#91b6ef;
+}
+#phone.in-app .nakula-day3-safari-feature h2{
+ margin:12px 0 10px;font-size:17px;line-height:1.3;
+ font-weight:760;color:#fff;
+}
+#phone.in-app .nakula-day3-safari-feature p{
+ font-size:11px;line-height:1.6;color:#c2d0e5;
+}
+#phone.in-app .nakula-day3-safari-feature button{
+ min-height:39px;border:0;border-radius:10px;
+ padding:9px 13px;margin-top:10px;
+ background:#e4eaf5;color:#233756;
+ font-size:11px;font-weight:720;cursor:pointer;
+}
+#phone.in-app .nakula-day3-article{
+ box-sizing:border-box;
+ background:#f8f7f3;
+ color:#242830;
+ padding:19px 19px 30px;
+ font-family:Georgia,"Times New Roman",serif;
+ min-height:100%;
+}
+#phone.in-app .nakula-day3-browserline{
+ display:flex;flex-direction:column;gap:5px;
+ padding:0 0 12px;border-bottom:2px solid #25364d;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ font-size:9px;letter-spacing:.12em;
+}
+#phone.in-app .nakula-day3-browserline>span:first-child{
+ font-weight:850;font-size:15px;letter-spacing:.06em;
+}
+#phone.in-app .nakula-day3-browserline>span:last-child{color:#6a7381}
+#phone.in-app .nakula-day3-news-category{
+ margin-top:20px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ font-size:9px;font-weight:740;letter-spacing:.13em;color:#627c9d;
+}
+#phone.in-app .nakula-day3-article h1{
+ margin:10px 0 13px;
+ font-size:26px;line-height:1.15;letter-spacing:-.025em;
+ font-weight:740;
+}
+#phone.in-app .nakula-day3-news-lead{
+ color:#4f5966;
+ font-size:14px;line-height:1.5;font-weight:550;
+}
+#phone.in-app .nakula-day3-news-byline{
+ display:flex;flex-direction:column;gap:5px;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ margin:17px 0 16px;
+}
+#phone.in-app .nakula-day3-news-byline strong{
+ font-size:11px;color:#344a68;
+}
+#phone.in-app .nakula-day3-news-byline span{
+ font-size:10px;color:#9198a2;
+}
+#phone.in-app .nakula-day3-news-divider{
+ height:1px;background:#bec4ca;margin:14px 0 22px;
+}
+#phone.in-app .nakula-day3-article p{
+ font-size:13px;line-height:1.75;margin:0 0 19px;
+}
+#phone.in-app .nakula-day3-article h2{
+ font-size:18px;line-height:1.3;margin:27px 0 12px;
+ font-weight:720;
+}
+#phone.in-app .nakula-day3-news-footer{
+ border-top:1px solid #c5c8cf;margin-top:28px;padding-top:14px;
+ color:#8e919c;font:10px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+@media(max-width:385px){
+ #phone.in-app .nakula-day3-checklist{padding:17px 13px 37px}
+ #phone.in-app .nakula-day3-check-row{padding:11px 8px;gap:7px}
+ #phone.in-app .nakula-day3-check-time{font-size:9px}
+ #phone.in-app .nakula-day3-article{padding:16px 15px 28px}
+ #phone.in-app .nakula-day3-article h1{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){
+ #phone.in-app .nakula-day3-progress>div{transition:none}
+}
+
+/* CHAPTER 02.8 — DAMAR PROFILE PHOTO IN NATIVE iMESSAGE */
+#phone.in-app.harley-au-mode .harley-au-avatar.damar,
+#phone.in-app.harley-au-mode .harley-au-head-avatar.damar{
+ background:#171717;
+ overflow:hidden;
+ border-radius:50%;
+}
+#phone.in-app.harley-au-mode .harley-au-avatar.damar img,
+#phone.in-app.harley-au-mode .harley-au-head-avatar.damar img{
+ display:block;
+ width:100%;
+ height:100%;
+ max-width:100%;
+ object-fit:cover;
+ object-position:center;
+ border-radius:50%;
+ pointer-events:none;
+}
+#phone.in-app.harley-au-mode .harley-au-head-avatar.damar{
+ width:35px;
+ height:35px;
+ flex:none;
+}
+
+/* REVIEW PDF OCT 27 — message notifications, subtitles, evidence & checklist */
+/* Dusty, desaturated call subtitles: gentle contrast instead of neon. */
+#nakula-unknown-call .nakula-call-caption.is-unknown-speaker{
+ color:#bd929c;
+ text-shadow:0 2px 12px rgba(0,0,0,.55);
+}
+#nakula-unknown-call .nakula-call-caption.is-nakula-speaker{
+ color:#94aec2;
+ text-shadow:0 2px 12px rgba(0,0,0,.55);
+}
+/* Retain tension without brightening the angry callback's captions. */
+#nakula-unknown-call.is-angry .nakula-call-caption.is-unknown-speaker{
+ color:#c19aa3;
+ font-size:clamp(17px,4.5vw,19px);
+ font-weight:630;
+ letter-spacing:0;
+}
+#nakula-unknown-call.is-angry .nakula-call-voice i{
+ background:#b9929d;
+}
+#phone .harley-au-notif-icon{
+ border-radius:9px;background:#22c95a;flex:none;
+ font-size:0;display:grid;place-items:center;
+}
+#phone .harley-au-notif-icon svg{display:block}
+#phone .harley-au-notif-body>span:last-child>span{
+ display:-webkit-box!important;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:2;
+ line-clamp:2;
+ overflow:hidden!important;
+ max-height:2.65em!important;
+ line-height:1.3!important;
+}
+#phone.in-app.harley-au-mode .nakula-mentari-photo-inline{
+ position:relative;
+ display:block;
+ width:min(76%,260px);
+ max-width:calc(100% - 45px);
+ margin-right:42px;
+}
+#phone.in-app.harley-au-mode .nakula-mentari-photo-inline .nakula-mentari-image{
+ overflow:hidden;
+ border-radius:16px;
+}
+#phone.in-app.harley-au-mode .nakula-mentari-download{
+ appearance:none;
+ -webkit-appearance:none;
+ position:absolute;
+ top:50%;right:-42px;
+ transform:translateY(-50%);
+ width:32px;height:32px;
+ display:grid;place-items:center;
+ padding:0;
+ border:1px solid rgba(80,156,239,.35);
+ border-radius:50%;
+ background:rgba(232,243,255,.92);
+ color:#3288dd;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ font-size:22px;font-weight:730;
+ line-height:1;
+ cursor:pointer;
+ box-shadow:0 2px 8px rgba(0,0,0,.14);
+}
+#phone.in-app.harley-au-mode .nakula-mentari-download.is-saved{
+ background:#ecf9f1;color:#31956b;font-size:17px;
+}
+#phone.in-app.harley-au-mode .nakula-mentari-download:focus-visible{
+ outline:2px solid #7ec4ff;outline-offset:2px;
+}
+#phone.in-app .nakula-page312-hint strong{font-weight:780;color:inherit}
+#phone.in-app.nakula-day3-checklist-required .page-head [data-action="back"],
+#phone.in-app.nakula-day3-checklist-required .page-head .plain-btn,
+#phone.in-app.nakula-day3-checklist-required .home-bar{
+ pointer-events:none!important;
+ visibility:hidden!important;
+}
+#phone.in-app.nakula-day3-checklist-required .nakula-day3-checklist{
+ overscroll-behavior:contain;
+}
+#phone.in-app .np-album-card.nakula-evidence-album strong{letter-spacing:.035em}
+@media(max-width:385px){
+ #phone.in-app.harley-au-mode .nakula-mentari-photo-inline{max-width:calc(100% - 42px)}
+ #phone.in-app.harley-au-mode .nakula-mentari-download{right:-39px;width:29px;height:29px}
+}
+
+/* CHAPTER 03.2–03.3 LEAK CHOICES / CASE PREPARATION */
+#phone.in-app .nakula-day3-leak-choice{margin:13px 14px 22px}
+#phone.in-app .nakula-day3-leak-choice button{line-height:1.4}
+#phone.in-app .nakula-day3-prep{box-sizing:border-box;display:flex;flex-direction:column;gap:13px;padding:22px 18px 36px;color:#212832;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}
+#phone.in-app.dark-ui .nakula-day3-prep{color:#f0f2f7}
+#phone.in-app .nakula-day3-prep-kicker{color:#b69843;letter-spacing:.09em;font-size:10px;font-weight:800}
+#phone.in-app .nakula-day3-prep h1{margin:0;font-size:26px;font-weight:760;line-height:1.15;letter-spacing:-.035em}
+#phone.in-app .nakula-day3-prep>p{margin:0 0 4px;color:#84909e;font-size:11px;line-height:1.55}
+#phone.in-app .nakula-day3-prep-count{background:#fff2cb;color:#775f2f;padding:12px;border-radius:13px;font-weight:700;font-size:12px}
+#phone.in-app.dark-ui .nakula-day3-prep-count{background:#413721;color:#ffdb83}
+#phone.in-app .nakula-day3-prep-row{display:flex;width:100%;align-items:center;gap:11px;padding:14px 12px;border:1px solid #e1e4e8;border-radius:14px;background:#fff;color:#242d38;text-align:left;font:inherit;cursor:pointer}
+#phone.in-app.dark-ui .nakula-day3-prep-row{background:#25262c;color:#f6f7fa;border-color:#444751}
+#phone.in-app .nakula-day3-prep-row.checked{opacity:.75;cursor:default}
+#phone.in-app .nakula-day3-prep-square{border:2px solid #caa843;color:#fff;border-radius:6px;width:23px;height:23px;flex:none;display:grid;place-items:center}
+#phone.in-app .nakula-day3-prep-row.checked .nakula-day3-prep-square{background:#d3ad38;border-color:#d3ad38}
+#phone.in-app .nakula-day3-prep-row>span:last-child{display:flex;flex-direction:column;gap:5px}
+#phone.in-app .nakula-day3-prep-row strong{font-size:12px;font-weight:720}
+#phone.in-app .nakula-day3-prep-row small{font-size:10px;color:#818b98;line-height:1.5;font-weight:430}
+#phone.in-app.dark-ui .nakula-day3-prep-row small{color:#aab0bd}
+#phone.in-app .nakula-day3-prep-complete{background:#f3ebcf;border:1px solid #d7c690;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:7px;color:#6a5726}
+#phone.in-app.dark-ui .nakula-day3-prep-complete{background:#312b20;color:#f5d684;border-color:#74613d}
+#phone.in-app .nakula-day3-prep-complete strong{font-size:13px}
+#phone.in-app .nakula-day3-prep-complete p{font-size:11px;line-height:1.55;margin:0}
+#phone.in-app .nakula-day3-prep-complete button,#phone.in-app .nakula-day3-calendar button{border:0;border-radius:10px;background:#397cdb;color:#fff;font:700 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:12px;cursor:pointer}
+#phone.in-app .nakula-day3-calendar{padding:16px;margin:10px 0 18px;background:#edf2fb;border:1px solid #d0d9eb;border-radius:16px;color:#25374e;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}
+#phone.in-app.dark-ui .nakula-day3-calendar{background:#253041;border-color:#3d506b;color:#f2f6ff}
+#phone.in-app .nakula-day3-calendar>span{font-size:9px;font-weight:760;color:#658bce;letter-spacing:.09em}
+#phone.in-app .nakula-day3-calendar h3{font-size:16px;margin:10px 0 6px}
+#phone.in-app .nakula-day3-calendar p{font-size:11px;line-height:1.5}
+#phone.in-app .nakula-day3-calendar small{display:block;font-size:11px;margin-bottom:12px;color:#7990ac}
+#phone.in-app .nakula-day3-calendar button{width:100%}
+#phone.in-app .nakula-day3-prep-row:focus-visible,#phone.in-app .nakula-day3-prep-complete button:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+@media(max-width:385px){#phone.in-app .nakula-day3-prep{padding:17px 12px 28px}}
+
+/* CHAPTER 03.4 / 03.5 — MEETING VIEW: muted legal briefing */
+#phone.in-app .nakula-day3-calendar [data-day3-meeting-begin]{
+ margin-top:8px;background:#243d60;color:#e4edf8;
+}
+#phone.in-app .nakula-day3-calendar [data-day3-meeting-begin]:disabled{
+ cursor:default;background:#676c75;color:#d1d3d9;opacity:.73;
+}
+#phone.in-app .nakula-day3-calendar [data-day3-meeting-minutes]{
+ margin-top:8px;background:transparent;color:inherit;border:1px solid #6e8bad;
+}
+#phone.in-app .nakula-day3-meeting{
+ box-sizing:border-box;min-height:100%;padding:22px 17px 40px;
+ color:#ebedf2;background:#171a20;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app .nakula-day3-meeting-top{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ color:#9fa9b8;font-size:9px;font-weight:690;letter-spacing:.065em;
+}
+#phone.in-app .nakula-day3-meeting-top strong{
+ color:#d9dfe7;font-size:12px;letter-spacing:0;
+ font-variant-numeric:tabular-nums;
+}
+#phone.in-app .nakula-day3-meeting h1{
+ margin:14px 0 8px;font-size:24px;font-weight:740;
+ letter-spacing:-.035em;line-height:1.15;
+}
+#phone.in-app .nakula-day3-meeting-description{
+ color:#adb4c0;font-size:11px;line-height:1.55;margin:0;
+}
+#phone.in-app .nakula-day3-meeting-progress{
+ height:3px;border-radius:3px;margin:17px 0 16px;overflow:hidden;
+ background:#353a45;
+}
+#phone.in-app .nakula-day3-meeting-progress span{
+ display:block;height:100%;background:#8fabc3;transition:width .2s ease;
+ border-radius:3px;
+}
+#phone.in-app .nakula-day3-meeting-transcript{
+ display:flex;flex-direction:column;gap:11px;
+}
+#phone.in-app .nakula-day3-meeting-turn{
+ padding:11px 12px 12px;border-radius:13px;
+ border:1px solid #3a3f49;background:#252931;
+}
+#phone.in-app .nakula-day3-meeting-turn.nakula{
+ background:#20303c;border-color:#3a5664;
+}
+#phone.in-app .nakula-day3-meeting-turn.jenoah{
+ background:#2b2b35;border-color:#50505c;
+}
+#phone.in-app .nakula-day3-meeting-turn.system{
+ background:transparent;border:1px dashed #454e5b;
+}
+#phone.in-app .nakula-day3-meeting-turn-head{
+ display:flex;justify-content:space-between;gap:8px;align-items:center;
+}
+#phone.in-app .nakula-day3-meeting-turn-head strong{
+ color:#bdc2cf;font-size:10px;font-weight:760;letter-spacing:.015em;
+}
+#phone.in-app .nakula-day3-meeting-turn.nakula .nakula-day3-meeting-turn-head strong{color:#9cbacb}
+#phone.in-app .nakula-day3-meeting-turn.jenoah .nakula-day3-meeting-turn-head strong{color:#c3b6cc}
+#phone.in-app .nakula-day3-meeting-turn-head span{color:#939ca9;font-size:10px;font-variant-numeric:tabular-nums}
+#phone.in-app .nakula-day3-meeting-turn p{
+ margin:7px 0 0;font-size:12px;line-height:1.65;color:#eff0f2;
+ overflow-wrap:anywhere;
+}
+#phone.in-app .nakula-day3-meeting-intro{
+ margin-top:15px;padding:12px;background:#252b33;border-radius:12px;
+}
+#phone.in-app .nakula-day3-meeting-intro strong{font-size:12px}
+#phone.in-app .nakula-day3-meeting-intro p{
+ margin:7px 0 0;font-size:11px;line-height:1.6;color:#b9c1cd;
+}
+#phone.in-app .nakula-day3-meeting-next{
+ display:block;min-height:44px;width:100%;
+ border:0;border-radius:11px;margin-top:17px;
+ background:#8faabf;color:#141b24;
+ font:700 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;
+}
+#phone.in-app .nakula-day3-meeting-choices{
+ display:flex;flex-direction:column;gap:9px;margin:20px 0 0;
+ padding:15px 12px;border:1px solid #465363;border-radius:14px;
+ background:#222831;
+}
+#phone.in-app .nakula-day3-meeting-choices>span{
+ color:#bbc7d6;font-size:10px;font-weight:780;letter-spacing:.065em;
+}
+#phone.in-app .nakula-day3-meeting-choices>p{
+ margin:0 0 7px;color:#aab3c0;font-size:11px;line-height:1.55;
+}
+#phone.in-app .nakula-day3-meeting-choices button{
+ display:flex;flex-direction:column;gap:5px;text-align:left;
+ padding:12px 11px;background:#303c4b;border:1px solid #516076;
+ border-radius:10px;color:#f4f7fa;cursor:pointer;
+}
+#phone.in-app .nakula-day3-meeting-choices button strong{font-size:12px}
+#phone.in-app .nakula-day3-meeting-choices button small{
+ font-size:10px;line-height:1.45;color:#aebdce;
+}
+#phone.in-app .nakula-day3-meeting-complete{
+ display:flex;flex-direction:column;gap:10px;
+ padding:15px;margin-top:18px;
+ border:1px solid #61716f;border-radius:13px;background:#283631;
+}
+#phone.in-app .nakula-day3-meeting-complete strong{
+ color:#bdd3cd;font-size:12px;
+}
+#phone.in-app .nakula-day3-meeting-complete p{
+ margin:0;color:#ced8d5;font-size:11px;line-height:1.55;
+}
+#phone.in-app .nakula-day3-meeting-complete button{
+ border:0;border-radius:10px;min-height:42px;
+ background:#a5bfb7;color:#14241e;
+ font:700 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+#phone.in-app .nakula-day3-meeting-complete button.secondary{
+ background:transparent;color:#d0d7dd;border:1px solid #71817e;
+}
+#phone.in-app .nakula-day3-meeting button:focus-visible{
+ outline:2px solid #b9d4ee;outline-offset:3px;
+}
+@media(max-width:385px){
+ #phone.in-app .nakula-day3-meeting{padding:17px 12px 29px}
+ #phone.in-app .nakula-day3-meeting-turn{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #phone.in-app .nakula-day3-meeting-progress span{transition:none}
+}
+
+
+/* CHAPTER 03.6–03.7 · QUIET INCOMING CONTACT / CASE EVIDENCE */
+#phone.in-app .nakula-day3-jenoah-choice{
+ margin:16px 12px 20px;padding:15px 12px;
+ border:1px solid #515969;border-radius:13px;background:#262b34;
+ color:#d9dde5;
+}
+#phone.in-app .nakula-day3-jenoah-choice>span{
+ display:block;font-size:10px;font-weight:800;letter-spacing:.06em;
+ margin-bottom:10px;color:#b1beca;
+}
+#phone.in-app .nakula-day3-jenoah-choice button{
+ width:100%;border:1px solid #596679;border-radius:10px;
+ background:#354152;color:#eef0f3;font-size:12px;font-weight:660;
+ line-height:1.5;text-align:left;padding:12px 11px;margin-top:8px;cursor:pointer;
+}
+#phone.in-app .nakula-ch03-evidence-action{
+ margin:14px 2px 5px;padding:14px 13px;border:1px solid #6e8191;
+ background:#23313c;border-radius:13px;
+ color:#e2e9ee;display:flex;flex-direction:column;gap:8px;
+}
+#phone.in-app .nakula-ch03-evidence-action small{
+ color:#b4c7d7;font-size:10px;font-weight:760;letter-spacing:.06em;
+}
+#phone.in-app .nakula-ch03-evidence-action p{
+ font-size:11px;line-height:1.65;margin:0;color:#ced6de;
+}
+#phone.in-app .nakula-ch03-evidence-action button{
+ border:0;border-radius:10px;background:#a2b6c7;color:#1b2833;
+ padding:12px;font:700 11px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;
+}
+.nakula-ch03-finale{
+ position:absolute;inset:0;z-index:1100;
+ display:flex;align-items:center;justify-content:center;
+ padding:24px;background:#0d0e11;color:#e9eaed;text-align:center;
+ opacity:0;transition:opacity 1.1s ease;
+}
+.nakula-ch03-finale.visible{opacity:1}
+.nakula-ch03-finale[hidden]{display:none}
+.nakula-ch03-finale-inner{
+ display:flex;flex-direction:column;align-items:center;gap:17px;
+ max-width:310px;
+}
+.nakula-ch03-finale-inner>small{
+ color:#9ea4b1;font-size:9px;letter-spacing:.22em;font-weight:720;
+}
+.nakula-ch03-finale-inner h2{
+ margin:0;font-size:25px;line-height:1.25;letter-spacing:.03em;
+ font-weight:780;color:#eceef3;
+}
+.nakula-ch03-finale-rule{
+ height:1px;width:90px;background:#737d89;opacity:.55;
+}
+.nakula-ch03-finale-inner p{
+ margin:0;color:#b9bec7;font-size:12px;line-height:1.7;font-style:italic;
+}
+.nakula-ch03-finale-inner span{font-size:10px;color:#818997}
+.nakula-ch03-finale-inner button{
+ margin-top:12px;width:100%;min-height:42px;
+ background:#2c3a4b;border:1px solid #485d70;color:#f0f2f5;
+ border-radius:12px;font-size:12px;font-weight:710;cursor:pointer;
+}
+.nakula-ch03-finale button:focus-visible,
+#phone.in-app .nakula-ch03-evidence-action button:focus-visible{
+ outline:2px solid #bad2e5;outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+ .nakula-ch03-finale{transition:none}
+}
+
+
+/* CHAPTER 04.1–04.3 · MUTED CONFIDENTIAL CONTACT */
+#phone.in-app .nakula-ch04-choice{
+ display:flex;flex-direction:column;gap:9px;
+ padding:15px 12px;margin:15px 12px 20px;
+ border:1px solid #555f6b;border-radius:14px;
+ background:#262c35;color:#dce1e7;
+ box-shadow:0 8px 20px rgba(0,0,0,.08);
+}
+#phone.in-app .nakula-ch04-choice small,
+#phone.in-app .nakula-ch04-file-action small{
+ font-size:10px;letter-spacing:.07em;color:#b5c4d2;font-weight:800;
+}
+#phone.in-app .nakula-ch04-choice p,
+#phone.in-app .nakula-ch04-file-action p{
+ margin:3px 0 5px;font-size:11px;line-height:1.7;color:#cad2dc;
+}
+#phone.in-app .nakula-ch04-choice button{
+ background:#394856;color:#f2f4f6;
+ border:1px solid #647482;border-radius:10px;
+ padding:12px 11px;text-align:left;font:650 12px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;
+}
+#phone.in-app .nakula-ch04-choice button:active{background:#4c5e6c}
+#phone.in-app .nakula-ch04-attachment{
+ display:flex;width:calc(100% - 28px);margin:12px 14px 20px;
+}
+#phone.in-app .nakula-ch04-file-action{
+ display:flex;flex-direction:column;gap:9px;
+ margin:15px 3px 8px;padding:14px 12px;
+ border:1px solid #617787;background:#273540;
+ border-radius:14px;
+}
+#phone.in-app .nakula-ch04-file-action button{
+ min-height:43px;border-radius:10px;
+ background:#acbecd;color:#1c2a35;border:0;
+ font:700 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ cursor:pointer;
+}
+#phone.in-app .nakula-ch04-choice button:focus-visible,
+#phone.in-app .nakula-ch04-file-action button:focus-visible{
+ outline:2px solid #bfd6e8;outline-offset:3px;
+}
+.nakula-ch04-finale h2{font-size:22px;letter-spacing:.015em}
+
+
+/* CHAPTER 04.4–04.5 · PUBLISH OR PROTECT / SOURCES IN THE DARK */
+#phone.in-app .nakula-ch04-choice{
+ display:flex;flex-direction:column;gap:10px;
+ padding:16px 14px;margin:19px 12px 22px;
+ background:linear-gradient(160deg,#29343e,#232b34);
+ border:1px solid #627181;border-radius:15px;color:#edf0f3;
+ box-shadow:0 8px 24px #00000015;
+}
+#phone.in-app .nakula-ch04-choice>small,
+#phone.in-app .nakula-ch04-fallout-actions>small,
+#phone.in-app .nakula-ch04-mail-card>small,
+#phone.in-app .nakula-ch04-safari-card>small{
+ font:750 10px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+ letter-spacing:.085em;color:#b0c3d0;
+}
+#phone.in-app .nakula-ch04-choice p{
+ font-size:12px;line-height:1.62;margin:0 0 5px;color:#d2d9e0;
+}
+#phone.in-app .nakula-ch04-choice>button{
+ padding:11px 13px;min-height:52px;
+ display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+ text-align:left;background:#3b4854;color:#f2f5f7;
+ border:1px solid #637483;border-radius:10px;
+ cursor:pointer;white-space:normal;
+}
+#phone.in-app .nakula-ch04-choice>button:active{background:#536577}
+#phone.in-app .nakula-ch04-choice>button strong{
+ font-size:12px;font-weight:730;line-height:1.42;
+}
+#phone.in-app .nakula-ch04-choice>button span{
+ font-size:11px;line-height:1.5;color:#c0ccd5;
+}
+#phone.in-app .nakula-ch04-choice>button.secondary{
+ background:transparent;border-color:#566978;
+}
+#phone.in-app .nakula-ch04-choice .nakula-ch04-warning{
+ background:#43353b;border:1px solid #94747a;
+ border-radius:9px;padding:12px;color:#f2dfe2;
+}
+#phone.in-app .nakula-ch04-fallout-actions{
+ display:flex;flex-direction:column;gap:9px;
+ margin:18px 12px 24px;padding:15px 13px;
+ border-radius:14px;border:1px solid #556e7c;
+ background:#26333e;color:#eaf0f3;
+}
+#phone.in-app .nakula-ch04-fallout-actions h3{
+ margin:0;font-size:15px;line-height:1.3;color:#fff;
+}
+#phone.in-app .nakula-ch04-fallout-actions p{
+ margin:0;font-size:12px;line-height:1.6;color:#cbd5dd;
+}
+#phone.in-app .nakula-ch04-review-buttons{
+ display:flex;flex-direction:column;gap:7px;
+}
+#phone.in-app .nakula-ch04-review-buttons button,
+#phone.in-app .nakula-ch04-finish-button,
+#phone.in-app .nakula-ch04-file-to-chat{
+ min-height:43px;padding:10px 12px;border-radius:9px;
+ border:1px solid #728898;background:#43596b;
+ color:#f5f8fa;font-size:12px;font-weight:690;
+ cursor:pointer;white-space:normal;text-align:center;
+}
+#phone.in-app .nakula-ch04-finish-button{
+ background:#bfccd4;border-color:#bfccd4;color:#1c2b37;
+}
+#phone.in-app .nakula-ch04-file-to-chat{
+ display:block;margin:13px 16px 22px;width:calc(100% - 32px);
+}
+#phone.in-app .nakula-ch04-mail-card,
+#phone.in-app .nakula-ch04-safari-card{
+ display:flex;flex-direction:column;gap:12px;
+ margin:12px 14px 18px;padding:16px 13px;
+ border:1px solid #a8b8c8;border-radius:15px;
+ background:#eff3f6;color:#1b2730;
+}
+#phone.in-app .nakula-ch04-mail-card>small,
+#phone.in-app .nakula-ch04-safari-card>small{color:#657785}
+#phone.in-app .nakula-ch04-mail-card>button,
+#phone.in-app .nakula-ch04-safari-card>button{
+ display:flex;flex-direction:column;align-items:flex-start;
+ gap:6px;width:100%;padding:13px 12px;text-align:left;
+ background:#fff;color:#1b2a37;border:1px solid #d5dee5;
+ border-radius:11px;cursor:pointer;
+}
+#phone.in-app .nakula-ch04-mail-card button strong,
+#phone.in-app .nakula-ch04-safari-card button strong{
+ font-size:13px;font-weight:750;line-height:1.45;
+}
+#phone.in-app .nakula-ch04-mail-card button span,
+#phone.in-app .nakula-ch04-safari-card button span{
+ font-size:11px;color:#60717f;line-height:1.45;
+}
+#phone.in-app .nakula-ch04-mail-card button em,
+#phone.in-app .nakula-ch04-safari-card button em{
+ font-style:normal;font-size:10px;font-weight:700;
+ color:#4d6a80;
+}
+#phone.in-app .nakula-ch04-report-body{
+ background:#fff;padding:14px 12px;border-radius:9px;
+ border:1px solid #d5dee5;line-height:1.75;font-size:12px;
+ overflow-wrap:anywhere;color:#28353f;
+}
+#phone.in-app .nakula-ch04-report-body h3{
+ margin:0 0 8px;font-size:15px;color:#28353f;
+}
+#phone.in-app .nakula-ch04-report-body p{
+ margin:10px 0;font-size:12px;line-height:1.75;color:#28353f;
+}
+#phone.in-app .nakula-ch04-report-body small{
+ color:#657381;font-size:10px;
+}
+#phone.in-app .nakula-ch04-mail-card+.nakula-ch04-fallout-actions,
+#phone.in-app .nakula-ch04-safari-card+.nakula-ch04-fallout-actions{
+ margin-bottom:26px;
+}
+#phone .nakula-ch04-whole-finale .nakula-ch03-finale-inner{
+ max-width:325px;padding:0 12px;
+}
+#phone .nakula-ch04-whole-finale h2{
+ font-size:25px;letter-spacing:.015em;
+}
+#phone.in-app .nakula-ch04-choice button:focus-visible,
+#phone.in-app .nakula-ch04-fallout-actions button:focus-visible,
+#phone.in-app .nakula-ch04-mail-card button:focus-visible,
+#phone.in-app .nakula-ch04-safari-card button:focus-visible{
+ outline:2px solid #a7cade;outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+ #phone .nakula-ch04-whole-finale{transition:none!important}
+}
+
+#phone.in-app .nakula-ch04-navigate{
+ margin:16px 13px 23px;padding:14px;
+ border-radius:13px;background:#29343e;color:#d8e3eb;
+ border:1px solid #536775;
+}
+#phone.in-app .nakula-ch04-navigate p{
+ margin:0 0 9px;font-size:12px;line-height:1.5;
+}
+#phone.in-app .nakula-ch04-navigate button{
+ min-height:43px;padding:10px 14px;width:100%;text-align:center;
+ background:#afc3d2;color:#1c2d37;border:0;border-radius:9px;
+ font-size:12px;font-weight:700;cursor:pointer;
+}
+#phone.in-app .nakula-ch04-navigate button:focus-visible{
+ outline:2px solid #d6e9f8;outline-offset:3px;
+}
