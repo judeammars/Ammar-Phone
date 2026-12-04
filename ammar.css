@@ -44,3 +44,36 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 /* Device uploads and crop dialog, matching the workspace appearance. */
 .aw-media-control{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:5px 0 10px}.aw-media-control input[type=file][hidden],.aw-media-preview[hidden]{display:none!important}.aw-media-control .aw-button{white-space:normal;text-align:center}.aw-media-preview{display:block;max-width:120px;max-height:100px;object-fit:contain;border-radius:9px;border:1px solid #8884}.aw-media-control small{flex-basis:100%;overflow-wrap:anywhere}.aw-media-control button:disabled{opacity:.5;cursor:wait}
 .ammar-crop-dialog{--ac-bg:#1c1c1e;--ac-text:#f7f7fa;--ac-sub:#a1a1aa;--ac-border:#414146;--ac-field:#29292d;box-sizing:border-box;width:min(540px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;background:var(--ac-bg);color:var(--ac-text);border:1px solid var(--ac-border);border-radius:22px;padding:22px;box-shadow:0 20px 80px #0007;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:dark}.ammar-crop-dialog[data-theme=light]{--ac-bg:#fff;--ac-text:#17171b;--ac-sub:#64646e;--ac-border:#d8d8df;--ac-field:#f2f2f7;color-scheme:light}.ammar-crop-dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}.ac-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ac-head h2{margin:0;font-size:24px;letter-spacing:-.03em}.ac-head p,.ac-status{font-size:12px;line-height:1.5;color:var(--ac-sub);margin:6px 0 12px}.ammar-crop-dialog label{display:grid;gap:6px;font-size:13px;font-weight:600;margin:10px 0}.ammar-crop-dialog select,.ammar-crop-dialog button{border:1px solid var(--ac-border);border-radius:10px;background:var(--ac-field);color:var(--ac-text);font:inherit;padding:10px 12px;cursor:pointer}.ac-head button{padding:3px 10px;font-size:24px;line-height:1.2}.ac-stage{background:#111;border-radius:12px;display:flex;justify-content:center;align-items:center;overflow:hidden;padding:10px;min-height:100px}.ac-stage canvas{display:block;max-width:100%;max-height:min(42vh,350px);width:auto;height:auto;object-fit:contain;touch-action:none;cursor:grab;outline:1px solid #fff6}.ac-stage canvas:active{cursor:grabbing}.ammar-crop-dialog input[type=range]{width:100%;accent-color:#007aff;margin:4px 0 8px}.ac-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.ac-actions button[data-ac=save]{background:#007aff;border-color:#007aff;color:#fff;font-weight:650}.ac-actions button:disabled{opacity:.5;cursor:wait}.ac-status{min-height:16px;margin-bottom:0}
+
+
+/* iMessage tails: reuse the original Nakula two-layer hook geometry.
+   The conversation surface supplies the matching cutout color in either theme. */
+#phone .conversation{--ammar-chat-surface:#fff}
+#phone.in-app.dark-ui .conversation{--ammar-chat-surface:#111113}
+#phone .conversation .convo-scroll{background:var(--ammar-chat-surface);padding-left:19px;padding-right:19px}
+#phone .conversation .bubble-row{align-items:flex-end}
+#phone .conversation .bubble,
+#ammar-workspace .aw-bubble{position:relative;overflow:visible;isolation:isolate}
+#ammar-workspace .aw-chat{--ammar-chat-surface:#111113}
+#ammar-workspace[data-theme="light"] .aw-chat{--ammar-chat-surface:#fff}
+#phone .conversation .bubble::before,
+#phone .conversation .bubble::after,
+#ammar-workspace .aw-bubble::before,
+#ammar-workspace .aw-bubble::after{content:"";position:absolute;bottom:0;pointer-events:none;border:0}
+#phone .conversation .bubble::before,
+#ammar-workspace .aw-bubble::before{width:17px;height:19px;background:inherit;z-index:-1}
+#phone .conversation .bubble::after,
+#ammar-workspace .aw-bubble::after{width:11px;height:21px;background:var(--ammar-chat-surface)}
+#phone .conversation .bubble-row.them .bubble::before,
+#ammar-workspace .aw-bubble.them::before{left:-7px;border-radius:0 0 15px 0}
+#phone .conversation .bubble-row.them .bubble::after,
+#ammar-workspace .aw-bubble.them::after{left:-11px;border-radius:0 0 13px 0}
+#phone .conversation .bubble-row.me .bubble::before,
+#ammar-workspace .aw-bubble.me::before{right:-7px;border-radius:0 0 0 15px}
+#phone .conversation .bubble-row.me .bubble::after,
+#ammar-workspace .aw-bubble.me::after{right:-11px;border-radius:0 0 0 13px}
+/* iOS groups consecutive messages; a date divider breaks the group. */
+#phone .conversation .bubble-row.me:has(+ .bubble-row.me) .bubble::before,
+#phone .conversation .bubble-row.me:has(+ .bubble-row.me) .bubble::after,
+#phone .conversation .bubble-row.them:has(+ .bubble-row.them) .bubble::before,
+#phone .conversation .bubble-row.them:has(+ .bubble-row.them) .bubble::after{display:none}
