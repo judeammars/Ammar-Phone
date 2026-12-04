@@ -112,3 +112,16 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #ammar-workspace[data-theme="light"] .aw-chat-publish{background:#fff;border-color:var(--aw-line);color:var(--aw-text)}
 #ammar-workspace[data-theme="light"] .aw-chat-publish small,#ammar-workspace[data-theme="light"] .aw-msg-delete{color:#63636e}
 #ammar-workspace[data-theme="light"] .aw-msg-delete:hover{color:#b4232a}
+
+
+/* Scripted chat playback controls and simulated iMessage composer. */
+#phone .conversation .ammar-playback-controls{display:flex;flex:none;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;padding:8px 14px;background:#f9f9fb;color:#6e6e78;border-top:1px solid #e5e5ea;font-size:10px}
+#phone .ammar-playback-label{margin-right:auto;font-weight:600}
+#phone .ammar-playback-controls button{background:transparent;color:#007aff;border:0;padding:6px 3px;font:600 11px/1.2 inherit;cursor:pointer}
+#phone .ammar-playback-controls button:disabled{opacity:.4;cursor:default}
+#phone .ammar-playback-composer{display:flex;align-items:center;gap:8px;padding:7px 14px 24px;background:#f9f9fb;flex:none}
+#phone #ammar-auto-typing{flex:1;min-width:0;min-height:34px;max-height:100px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 11px;border:1px solid #d2d2d7;background:#fff;color:#202024;border-radius:18px;font-size:14px;line-height:1.35}
+#phone .ammar-playback-composer>span{display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:50%;background:#007aff;color:#fff;font-size:20px;font-weight:650}
+#phone.in-app.dark-ui .ammar-playback-controls,#phone.in-app.dark-ui .ammar-playback-composer{background:#1c1c1e;color:#a1a1aa;border-color:#343438}
+#phone.in-app.dark-ui #ammar-auto-typing{background:#252528;color:#f5f5f7;border-color:#414146}
+#phone .ammar-playback-controls:has(button:disabled){padding-bottom:16px}
