@@ -335,7 +335,7 @@ function installMedia(ANON){
   function stopPlayback(){if(playbackTimer!==null)clearTimeout(playbackTimer);playbackTimer=null;playbackRun++;playbackContext=null}
   function playbackKey(id){return (admin&&work.preview()?"owner:":"visitor:")+id}
   function playbackState(id,items){
-    const key=playbackKey(id),signature=JSON.stringify(items.map(r=>[r.id,r.updated_at,r.direction,r.body,r.url]));
+    const key=playbackKey(id),signature=JSON.stringify(items.map(r=>[r.id,r.updated_at,r.direction,r.body,r.url,r.reply_to]));
     let p=playedChats.get(key);
     if(!p||p.signature!==signature){p={signature,count:0,paused:false};playedChats.set(key,p)}
     return p;
@@ -451,6 +451,19 @@ function ammarKeyboardMarkup(){
       later(reveal,Math.min(4800,1550+body.length*28));
     }
   }
+function replySnippet(r){return String(r?.body||"Photo").replace(/\s+/g," ").trim().slice(0,100)}
+function glassMessageRows(shown){
+ const byId=new Map(shown.map((r,i)=>[r.id,{r,i}])),replies=new Map();
+ for(const [i,r] of shown.entries()){const target=byId.get(r.reply_to);if(target&&target.i<i){if(!replies.has(target.r.id))replies.set(target.r.id,[]);replies.get(target.r.id).push({r,i})}}
+ return shown.map((r,i)=>{
+  const side=r.direction==="me"?"me":"them",target=byId.get(r.reply_to),valid=target&&target.i<i,adjacent=valid&&target.i===i-1&&!r.subtitle;
+  const children=replies.get(r.id)||[],inline=children.find(x=>x.i===i+1&&!x.r.subtitle);
+  const count=children.length>1||(children.length===1&&!inline)?'<button type="button" class="glass-reply-count" data-ammar="reply-jump" data-id="'+E(children[0].r.id)+'">'+children.length+' '+(children.length===1?"Reply":"Replies")+' '+glassIcon("chevron")+'</button>':"";
+  const line=inline?'<button type="button" class="glass-reply-connector '+side+'" data-ammar="reply-jump" data-id="'+E(inline.r.id)+'" aria-label="View reply"><svg viewBox="0 0 42 30" fill="none" aria-hidden="true"><path d="M5 3V7Q5 25 25 25H39" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg></button>':"";
+  const quote=valid&&!adjacent?'<button type="button" class="glass-reply-quote '+side+'" data-ammar="reply-jump" data-id="'+E(target.r.id)+'" aria-label="Jump to original message"><span>'+E(replySnippet(target.r))+'</span><svg viewBox="0 0 42 30" fill="none" aria-hidden="true"><path d="M5 3V7Q5 25 25 25H39" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button>':"";
+  return (r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+quote+'<div class="bubble-row '+side+'" data-chat-id="'+E(r.id)+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>'+(count?'<div class="glass-reply-meta '+side+'">'+count+'</div>':"")+line;
+ }).join("");
+}
 function messages(items){
  const groups=new Map();
  const avatar=(r,name)=>mediaUrl(r?.url)?'<img class="ammar-contact-avatar" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':E(name.slice(0,2).toUpperCase());
@@ -464,7 +477,7 @@ function messages(items){
   if(automatic)pendingPlayback=g;
   const sms=g.profile?.chat_transport==="sms",header='<button type="button" class="glass-back glass-control" data-action="back" aria-label="Back to Messages">'+glassIcon("back")+'<span class="glass-back-count">'+groups.size+'</span></button><div class="convo-head glass-contact"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><button type="button" class="contact-name glass-control" data-ammar="glass-contact-info">'+E(g.name)+glassIcon("chevron")+'</button></div><button type="button" class="glass-video glass-control" data-ammar="glass-video" aria-label="Video call preview">'+glassIcon("video")+'</button>';
   return [header,
-  '<div class="conversation glass-conversation'+(sms?' glass-sms':'')+'"><div class="convo-scroll" id="chat-scroll"><div class="glass-chat-service">'+(sms?"Text Message • SMS":"iMessage")+'</div>'+shown.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+incoming+'</div>'+(automatic?playbackMarkup(g):chatComposer(g))+'</div>',true];
+  '<div class="conversation glass-conversation'+(sms?' glass-sms':'')+'"><div class="convo-scroll" id="chat-scroll"><div class="glass-chat-service">'+(sms?"Text Message • SMS":"iMessage")+'</div>'+glassMessageRows(shown)+incoming+'</div>'+(automatic?playbackMarkup(g):chatComposer(g))+'</div>',true];
  }
  return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.profile?.playback_mode==="automatic"?g.arr[playbackState(id,g.arr).count-1]:g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
 }
@@ -594,6 +607,10 @@ function workspace(){
  const textfield=(name,label,value="")=>'<label>'+E(label)+'<textarea name="'+name+'" rows="4">'+E(value)+'</textarea></label>';
  const isSpecial=()=>["messages","instagram"].includes(selected);
  const getParent=()=>allRows.find(r=>r.id===parent);
+ function replyField(d){
+  const options=allRows.filter(r=>r.app==="messages"&&r.kind==="message"&&r.parent_id===d.parent_id&&r.id!==d.id&&(Number(r.position)<Number(d.position)||r.id===d.reply_to)).sort(ordered).reverse();
+  return '<label class="aw-reply-field">Reply to<select name="reply_to"><option value="">No reply</option>'+options.map(r=>'<option value="'+E(r.id)+'" '+(r.id===d.reply_to?"selected":"")+'>'+E((r.direction==="me"?"Ammar: ":getParent()?.title+": ")+replySnippet(r))+'</option>').join("")+'</select></label>';
+ }
  const newDraft=(kind="entry")=>({app:selected,kind,parent_id:["message","post"].includes(kind)?parent:null,title:["message","post"].includes(kind)?getParent()?.title||"":"",subtitle:"",body:"",url:"",direction:"me",position:Math.max(-1,...(parent?children():rows()).map(r=>r.position))+1,published:false});
  function syncPhone(){if(state.screen==="app")render()}
  function openBulkPhotos(albumId=null){
@@ -719,7 +736,7 @@ function workspace(){
    const d=draft,kind=d.kind||"entry",msg=kind==="message",post=kind==="post";
    html='<div class="aw-section-head"><h2>'+E(d.id?"Edit "+kind:"New "+kind)+'</h2>'+A("cancel","Cancel")+'</div><form id="aw-entry" class="ammar-form aw-form">'+(msg||post?'<p class="aw-muted">'+E(getParent()?.title||d.title)+'</p>':field("title",kind==="thread"?"Contact name":kind==="account"?"Instagram username":selected==="music"?"Song title":"Title",d.title,"text",true))+
    (msg?'<label>Sender<select name="direction"><option value="me" '+(d.direction==="me"?"selected":"")+'>Ammar · blue bubble</option><option value="them" '+(d.direction==="them"?"selected":"")+'>'+E(getParent()?.title||"Contact")+' · gray bubble</option></select></label>':"")+
-   field("subtitle",kind==="account"?"Display name":kind==="thread"?"Contact description":selected==="music"?"Artist":"Date / time / subtitle",d.subtitle)+
+   (msg?replyField(d):"")+field("subtitle",kind==="account"?"Display name":kind==="thread"?"Contact description":selected==="music"?"Artist":"Date / time / subtitle",d.subtitle)+
    textfield("body",kind==="account"?"Bio":msg?"Message":post?"Caption":kind==="thread"?"About contact":selected==="letterboxd"?"Personal note / review":"Content",d.body)+
    field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":selected==="letterboxd"?"Poster image URL":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+(selected==="letterboxd"?lbFields(d):"")+
    (kind==="thread"?'<label>Chat playback<select name="playback_mode"><option value="manual" '+(d.playback_mode!=="automatic"?"selected":"")+'>Manual chat · show all messages</option><option value="automatic" '+(d.playback_mode==="automatic"?"selected":"")+'>Automatic chat · animated conversation</option></select></label><label>Message type<select name="chat_transport"><option value="imessage" '+(d.chat_transport!=="sms"?"selected":"")+'>iMessage · blue</option><option value="sms" '+(d.chat_transport==="sms"?"selected":"")+'>SMS · green</option></select></label>'+field("chat_wallpaper","Conversation wallpaper URL",d.chat_wallpaper||"","url")+'<small class="aw-muted">Leave empty for the native plain background.</small>':"")+field("position","Display order",d.position,"number",true)+(msg||kind==="thread"?'<small class="aw-muted">Publishing is managed from the conversation. Edits keep the current visibility.</small>':'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small>')+'<button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
@@ -731,7 +748,7 @@ function workspace(){
     if(selected==="messages"){
      const pending=list.filter(r=>!r.published).length;
      html+='<div class="aw-chat-publish"><div><strong>Chat playback</strong><small>'+(p.playback_mode==="automatic"?"Animated typing and scripted messages":"All messages visible immediately")+'</small></div><div class="aw-chat-publish-actions">'+A("toggle-playback",p.playback_mode==="automatic"?"Switch to Manual":"Switch to Automatic")+(p.playback_mode==="automatic"?A("preview-playback","Replay preview"):"")+'</div></div>';
-     html+='<div class="aw-chat-publish"><div><strong>'+ (autoPublish()?"Auto Publish is on":"Draft mode")+'</strong><small>'+pending+' draft'+(pending===1?"":"s")+' · '+list.filter(r=>r.published).length+' published</small></div><div class="aw-chat-publish-actions">'+(!p.published||pending?'<button type="button" class="aw-primary" data-aw="publish-chat">Publish all'+(pending?' ('+pending+')':'')+'</button>':"")+A(autoPublish()?"pause-chat":"auto-chat",autoPublish()?"Pause auto publish":"Enable auto publish")+(pending?A("delete-drafts","Delete drafts"):"")+'</div></div><div class="aw-chat">'+(list.length?list.map(r=>'<div class="aw-msg-row '+(r.direction==="me"?"me":"them")+(pendingSends.has(r.id)?" aw-msg-pending":"")+(pendingSends.get(r.id)?.status==="failed"?" aw-msg-failed":"")+'" data-message-id="'+E(r.id)+'"><button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'" '+(pendingSends.has(r.id)?"disabled":"")+'>'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<span>'+E(r.body)+'</span><small class="aw-msg-status">'+E((r.subtitle?r.subtitle+" · ":"")+sendStatus(r))+'</small></button><button class="aw-msg-retry" type="button" data-aw="retry-send" '+attrs(r)+' '+(pendingSends.get(r.id)?.status==="failed"?"":"hidden")+'>Retry</button><button class="aw-msg-delete" type="button" data-aw="delete-message" '+attrs(r)+' '+(pendingSends.has(r.id)&&pendingSends.get(r.id).status!=="failed"?"disabled":"")+' aria-label="Delete message" title="Delete message">×</button></div>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><p class="aw-send-status aw-muted" role="status"></p><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><span class="aw-state">'+(autoPublish()?"Auto publish":"Saving as draft")+'</span></div><div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" aria-label="Send message" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
+     html+='<div class="aw-chat-publish"><div><strong>'+ (autoPublish()?"Auto Publish is on":"Draft mode")+'</strong><small>'+pending+' draft'+(pending===1?"":"s")+' · '+list.filter(r=>r.published).length+' published</small></div><div class="aw-chat-publish-actions">'+(!p.published||pending?'<button type="button" class="aw-primary" data-aw="publish-chat">Publish all'+(pending?' ('+pending+')':'')+'</button>':"")+A(autoPublish()?"pause-chat":"auto-chat",autoPublish()?"Pause auto publish":"Enable auto publish")+(pending?A("delete-drafts","Delete drafts"):"")+'</div></div><div class="aw-chat">'+(list.length?list.map(r=>'<div class="aw-msg-row '+(r.direction==="me"?"me":"them")+(pendingSends.has(r.id)?" aw-msg-pending":"")+(pendingSends.get(r.id)?.status==="failed"?" aw-msg-failed":"")+'" data-message-id="'+E(r.id)+'"><button type="button" data-aw="edit" '+attrs(r)+' class="aw-bubble '+(r.direction==="me"?"me":"them")+'" '+(pendingSends.has(r.id)?"disabled":"")+'>'+(mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+(r.reply_to&&list.some(x=>x.id===r.reply_to)?'<small class="aw-reply-preview">↪ '+E(replySnippet(list.find(x=>x.id===r.reply_to)))+'</small>':"")+'<span>'+E(r.body)+'</span><small class="aw-msg-status">'+E((r.subtitle?r.subtitle+" · ":"")+sendStatus(r))+'</small></button><button class="aw-msg-retry" type="button" data-aw="retry-send" '+attrs(r)+' '+(pendingSends.get(r.id)?.status==="failed"?"":"hidden")+'>Retry</button><button class="aw-msg-delete" type="button" data-aw="delete-message" '+attrs(r)+' '+(pendingSends.has(r.id)&&pendingSends.get(r.id).status!=="failed"?"disabled":"")+' aria-label="Delete message" title="Delete message">×</button></div>').join(""):'<p class="aw-muted">Start your conversation below.</p>')+'</div><p class="aw-send-status aw-muted" role="status"></p><form id="aw-compose" class="aw-compose"><div class="aw-compose-top"><label>Send as <select name="direction"><option value="me">Ammar →</option><option value="them">'+E(p.title)+' ←</option></select></label><input name="subtitle" placeholder="Date / time"><span class="aw-state">'+(autoPublish()?"Auto publish":"Saving as draft")+'</span></div>'+replyField(newDraft("message"))+'<div class="aw-compose-bottom"><textarea name="body" placeholder="iMessage" rows="2"></textarea><button class="aw-primary" type="submit" aria-label="Send message" '+(saving?"disabled":"")+'>↑</button></div><input name="url" type="url" placeholder="Optional image URL"></form>';
     }else{
      html+=A("new-post","＋ New post")+'<div class="aw-post-grid">'+list.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+'>'+ (mediaUrl(r.url)?'<img src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+'<p>'+E(r.body||r.subtitle||"Post")+'</p>'+mark(r)+'</button>').join("")+'</div>'+(list.length?"":'<p class="aw-muted">No posts yet.</p>');
     }
@@ -868,6 +885,10 @@ function workspace(){
   const form=e.target,fd=new FormData(form),compose=form.id==="aw-compose",d=compose?newDraft("message"):{...draft};
   for(const k of ["title","subtitle","body","url","direction"])if(fd.has(k))d[k]=String(fd.get(k)).trim();
   if(fd.has("position"))d.position=Number(fd.get("position"));
+  if(d.kind==="message"&&fd.has("reply_to")){
+   d.reply_to=String(fd.get("reply_to")||"")||null;
+   if(d.reply_to&&!allRows.some(r=>r.id===d.reply_to&&r.kind==="message"&&r.parent_id===d.parent_id&&r.id!==d.id&&Number(r.position)<Number(d.position))){const p=document.createElement("p");p.className="aw-error";p.textContent="Choose an earlier saved message in this conversation.";form.prepend(p);return}
+  }
   if(d.app==="letterboxd")readFilmFields(d,fd);
   if(d.kind==="thread"&&fd.has("playback_mode"))d.playback_mode=fd.get("playback_mode")==="automatic"?"automatic":"manual";
   if(d.kind==="thread"&&fd.has("chat_transport")){d.chat_transport=fd.get("chat_transport")==="sms"?"sms":"imessage";d.chat_wallpaper=String(fd.get("chat_wallpaper")||"").trim();if(d.chat_wallpaper&&!safeUrl(d.chat_wallpaper)){error="Use an HTTPS wallpaper URL.";show();return}}
@@ -913,6 +934,11 @@ function workspace(){
   document.addEventListener("click",async e=>{
     const el=e.target.closest("[data-ammar]");if(!el)return;
     const a=el.dataset.ammar;notice="";
+    if(a==="reply-jump"){
+      if(playbackContext&&!playbackContext.p.paused&&playbackContext.p.count<playbackContext.items.length){playbackContext.p.paused=true;render()}
+      const scroll=$("chat-scroll"),row=Array.from(scroll?.querySelectorAll("[data-chat-id]")||[]).find(n=>n.dataset.chatId===el.dataset.id);
+      if(row){const y=row.getBoundingClientRect().top-scroll.getBoundingClientRect().top+scroll.scrollTop;const inset=parseFloat(getComputedStyle(scroll).paddingTop)||0;scroll.scrollTo({top:Math.max(0,y-inset-12),behavior:"smooth"});row.classList.add("glass-reply-highlight");setTimeout(()=>row.classList.remove("glass-reply-highlight"),1300)}return;
+    }
     if(a==="glass-attachments"){openGlassAttachments();return}
     if(a==="glass-attachment-choice"){if(el.dataset.choice==="photos"){openApp("photos")}else showToast("Preview only · this is a simulated phone");return}
     if(a==="glass-contact-info"){const r=displayRows("messages").find(r=>r.id===state.thread);showToast(r?.subtitle||"Archived conversation");return}
