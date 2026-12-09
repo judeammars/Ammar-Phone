@@ -594,13 +594,14 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 /* Continuous iOS bubble silhouette: broad rounded corners, generous inset,
    and a curved lower tail that is part of the same vector as the bubble. */
 #phone.ammar-glass-chat .glass-conversation .bubble-row[data-chat-id] .bubble{
-  padding:8px 13px;
-  min-width:33px;
-  min-height:33px;
+  padding:10px 16px;
+  min-width:39px;
+  min-height:40px;
+  max-width:87%;
   border-radius:20px;
-  font-size:16px;
-  line-height:1.24;
-  letter-spacing:-.018em;
+  font-size:16.5px;
+  line-height:1.32;
+  letter-spacing:-.012em;
 }
 #phone.ammar-glass-chat .glass-conversation .bubble-row[data-chat-id]{padding-bottom:7px}
 #phone.ammar-glass-chat .glass-conversation .bubble-row[data-chat-id]:has(+.bubble-row.me).me,
