@@ -604,18 +604,41 @@ function instagram(items){
   }
   function lbFields(r){return '<label>Release year<input name="film_year" type="number" min="1888" max="2100" step="1" value="'+E(r.film_year??"")+'"></label><label>Rating<select name="film_rating"><option value="">Not rated</option>'+Array.from({length:10},(_,i)=>(i+1)/2).map(n=>'<option value="'+n+'" '+(Number(r.film_rating)===n?"selected":"")+'>'+n+' / 5</option>').join("")+'</select></label><label>Film status<select name="film_status">'+[["mentioned","Mentioned / not logged"],["watched","Watched"],["watchlist","To watch"]].map(([k,t])=>'<option value="'+k+'" '+((r.film_status||"mentioned")===k?"selected":"")+'>'+t+'</option>').join("")+'</select></label><label class="ammar-check"><input name="film_favorite" type="checkbox" '+(r.film_favorite?"checked":"")+'> Favorite film</label><label class="ammar-check"><input name="film_watchlist" type="checkbox" '+(r.film_watchlist?"checked":"")+'> Add to watchlist</label>'}
   function readFilmFields(d,fd){if(d.app!=="letterboxd")return;d.film_year=fd.get("film_year")?Number(fd.get("film_year")):null;d.film_rating=fd.get("film_rating")?Number(fd.get("film_rating")):null;d.film_status=fd.get("film_status")||"mentioned";d.film_favorite=fd.has("film_favorite");d.film_watchlist=fd.has("film_watchlist")}
+  function musicEmbed(value){
+    let u;try{u=new URL(String(value||""))}catch{return null}
+    if(u.protocol!=="https:"||u.username||u.password||u.port)return null;
+    if(u.hostname==="open.spotify.com"){
+      const m=u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([A-Za-z0-9]{22})\/?$/);
+      if(m)return {provider:"Spotify",src:"https://open.spotify.com/embed/track/"+m[1]+"?theme=0",height:152,href:"https://open.spotify.com/track/"+m[1]};
+    }
+    if(["music.apple.com","embed.music.apple.com"].includes(u.hostname)){
+      const m=u.pathname.match(/^\/([a-z]{2})\/(album|song)\/([^/]+)\/(\d+)\/?$/i);
+      if(m){const track=u.searchParams.get("i");if(track&&!/^\d+$/.test(track))return null;
+        if(m[2]==="album"&&!track)return null;
+        const path="/"+m[1]+"/"+m[2]+"/"+m[3]+"/"+m[4]+(track?"?i="+track:"");
+        return {provider:"Apple Music",src:"https://embed.music.apple.com"+path,height:175,href:"https://music.apple.com"+path};
+      }
+    }
+    return null;
+  }
+  function musicDetail(r){
+    const embed=musicEmbed(r.url),url=safeUrl(r.url);
+    const play=embed?'<div class="am-music-player"><iframe title="'+E(r.title+' · '+embed.provider)+'" src="'+E(embed.src)+'" height="'+embed.height+'" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="am-music-help">Playback is provided by '+E(embed.provider)+'. Preview or full playback depends on availability and your account.</p><a class="am-music-open" href="'+E(embed.href)+'" target="_blank" rel="noopener noreferrer">Open in '+E(embed.provider)+' ↗</a>':url?'<div class="am-music-empty">Preview unavailable for this link. <a href="'+E(url)+'" target="_blank" rel="noopener noreferrer">Open original link ↗</a></div>':'<div class="am-music-empty">No song link added yet.</div>';
+    return '<div class="am-music-detail"><div class="am-music-art" aria-hidden="true">'+svg("music")+'</div><h2>'+E(r.title)+'</h2><p class="am-music-artist">'+E(r.subtitle)+'</p>'+play+(r.body?'<div class="am-music-note"><h3>ABOUT THIS SONG</h3><p>'+E(r.body)+'</p></div>':"")+'</div>';
+  }
   function entryList(app,items){
     const title=titles[app];
     if(state.view==="ammar-detail"){
       const r=items.find(x=>x.id===state.note);
       if(!r){state.view=null;return entryList(app,items)}
+      if(app==="music")return [pageHeader("Music","Now Playing"),musicDetail(r)];
       const url=mediaUrl(r.url);
       return [pageHeader(title,r.title),'<p class="fine-title">'+E(r.subtitle)+'</p><h2 class="large-title" style="font-size:26px">'+E(r.title)+'</h2><div class="note-text">'+E(r.body)+'</div>'+(url?'<p><a class="ammar-link" href="'+E(url)+'" target="_blank" rel="noopener noreferrer">Open link ↗</a></p>':"")];
     }
     let body='<div class="large-title">'+E(title)+'</div>';
     if(app==="clock"||app==="calendar"){body+='<div class="profile-banner"><div><strong style="font-size:30px">'+E(app==="clock"?new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"}).format(new Date()):new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date()))+'</strong><p>Jakarta</p></div></div>'}
     if(app==="notes")body+='<p class="smallcaps yellow">All Notes · '+items.length+'</p>';
-    if(app==="music")body+='<p class="smallcaps red">Library · '+items.length+' songs</p>';
+    if(app==="music")return [pageHeader("Home","Music"),'<div class="am-music-library"><div class="large-title">Library</div><p class="smallcaps red">'+items.length+' songs</p><div class="am-music-list">'+items.map(r=>'<button type="button" class="am-music-track" data-ammar="detail" data-id="'+E(r.id)+'"><span class="am-music-thumb">'+svg("music")+'</span><span class="am-music-track-label"><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||"Unknown artist")+'</small></span><span class="am-music-play" aria-label="'+(musicEmbed(r.url)?"Open player":"Open song details")+'">'+(musicEmbed(r.url)?"▶":"›")+'</span></button>').join("")+'</div>'+(items.length?"":empty())+'</div>'];
     body+='<div class="ios-list">'+items.map(r=>row(r.title,r.subtitle||r.body.slice(0,90),'data-ammar="detail" data-id="'+E(r.id)+'"')).join("")+'</div>'+(items.length?"":empty());
     return [pageHeader("Home",title),body];
   }
@@ -836,7 +859,7 @@ function workspace(){
    (msg?'<label>Sender<select name="direction"><option value="me" '+(d.direction==="me"?"selected":"")+'>Ammar · blue bubble</option><option value="them" '+(d.direction==="them"?"selected":"")+'>'+E(getParent()?.title||"Contact")+' · gray bubble</option></select></label>':"")+
    (msg?replyField(d):"")+field("subtitle",kind==="account"?"Display name":kind==="thread"?"Contact description":selected==="music"?"Artist":"Date / time / subtitle",d.subtitle)+
    textfield("body",kind==="account"?"Bio":msg?"Message":post?"Caption":kind==="thread"?"About contact":selected==="letterboxd"?"Personal note / review":"Content",d.body)+
-   field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":selected==="letterboxd"?"Poster image URL":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+(selected==="letterboxd"?lbFields(d):"")+
+   field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":selected==="letterboxd"?"Poster image URL":selected==="music"?"Song link (Spotify or Apple Music)":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+(selected==="music"?'<small class="aw-muted">Paste a Spotify track link or Apple Music song link. The official player appears inside AppMus; preview availability depends on the service.</small>':"")+(selected==="letterboxd"?lbFields(d):"")+
    (kind==="thread"?'<label>Chat playback<select name="playback_mode"><option value="manual" '+(d.playback_mode!=="automatic"?"selected":"")+'>Manual chat · show all messages</option><option value="automatic" '+(d.playback_mode==="automatic"?"selected":"")+'>Automatic chat · animated conversation</option></select></label><label>Message type<select name="chat_transport"><option value="imessage" '+(d.chat_transport!=="sms"?"selected":"")+'>iMessage · blue</option><option value="sms" '+(d.chat_transport==="sms"?"selected":"")+'>SMS · green</option></select></label>'+field("chat_wallpaper","Conversation wallpaper URL",d.chat_wallpaper||"","url")+'<small class="aw-muted">Leave empty for the native plain background.</small>':"")+field("position","Display order",d.position,"number",true)+(msg||kind==="thread"?'<small class="aw-muted">Publishing is managed from the conversation. Edits keep the current visibility.</small>':'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small>')+'<button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
   }else if(selected==="photos"){html=galleryWorkspace()}else if(isSpecial()){
    const p=getParent();
