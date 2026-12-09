@@ -244,7 +244,7 @@ function installMedia(ANON){
     const w=Math.max(24,width),h=Math.max(24,height),r=Math.min(20,h/2,w/2),n=v=>Math.round(v*100)/100;
     const p=(x,y)=>n(1+(side==="them"?w-x:x))+" "+n(1+y);
     const bottom=tail?
-      "Q "+p(w,h-r*.35)+" "+p(w-7,h-4)+" C "+p(w-11,h-1)+" "+p(w-10,h+3)+" "+p(w-6,h+6)+" Q "+p(w-5,h+8)+" "+p(w-9,h+7)+" C "+p(w-15,h+6)+" "+p(w-19,h+1)+" "+p(w-22,h):
+      "Q "+p(w,h-r*.35)+" "+p(w-7,h-4)+" C "+p(w-11,h-1)+" "+p(w-10,h+3)+" "+p(w-6,h+6)+" Q "+p(w-5,h+8)+" "+p(w-9,h+7)+" C "+p(w-15,h+6)+" "+p(Math.max(r,w-19),h+1)+" "+p(Math.max(r,w-22),h):
       "Q "+p(w,h)+" "+p(w-r,h);
     return "M "+p(r,0)+" L "+p(w-r,0)+" Q "+p(w,0)+" "+p(w,r)+" L "+p(w,h-r)+" "+bottom+" L "+p(r,h)+" Q "+p(0,h)+" "+p(0,h-r)+" L "+p(0,r)+" Q "+p(0,0)+" "+p(r,0)+" Z";
   }
