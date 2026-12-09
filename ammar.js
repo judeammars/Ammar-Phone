@@ -129,7 +129,7 @@
     p.classList.toggle("dark-ui",state.screen==="app"&&darkMode);
     p.classList.toggle("ammar-light-ui",state.screen==="app"&&!darkMode);applyLockDate();
   }
-  layer=function(which){if(which!=="app")stopPlayback();if(which!=="app"||state.app!=="roblox")stopObby();originalLayer(which);applyAppearance()};
+  layer=function(which){if(which!=="app"||state.app!=="messages"||state.view!=="ammar-thread")$("phone").classList.remove("ammar-glass-chat");if(which!=="app")stopPlayback();if(which!=="app"||state.app!=="roblox")stopObby();originalLayer(which);applyAppearance()};
   function appearanceForm(a){
     return '<div class="aw-section-head"><h2>Wallpaper & Appearance</h2></div><p class="aw-muted">Customize the phone for everyone. Preview changes before saving.</p><form id="aw-appearance" class="ammar-form aw-form"><div class="aw-theme-options">'+["light","dark"].map(t=>'<label class="aw-theme-choice"><input type="radio" name="theme" value="'+t+'" '+(a.theme===t?"checked":"")+'><span class="aw-theme-sample '+t+'"><i></i><i></i><i></i></span><strong>'+ (t==="light"?"Light":"Dark")+'</strong></label>').join("")+'</div><label>Lock Screen wallpaper URL<input name="lock" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.lock)+'"></label><div class="aw-lock-date-settings"><h3>Lock Screen Date</h3><label>Date mode<select name="lockDateMode"><option value="auto" '+(a.lockDateMode!=="custom"?"selected":"")+'>Automatic · current date</option><option value="custom" '+(a.lockDateMode==="custom"?"selected":"")+'>Custom · fixed story date</option></select></label><label>Custom date<input type="date" name="lockDate" min="0001-01-01" max="9999-12-31" value="'+E(a.lockDate||jakartaDate())+'" '+(a.lockDateMode==="custom"?"":"disabled")+'></label><p class="aw-muted">Changes the date shown on the Lock Screen only. The clock stays live.</p></div><button type="button" class="aw-button" data-aw="preview-lock">Preview Lock Screen</button><label>Home Screen wallpaper URL<input name="home" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.home)+'"></label><button type="button" class="aw-button" data-aw="preview-home">Preview Home Screen</button><button type="button" class="aw-button" data-aw="copy-wallpaper">Use lock wallpaper for Home Screen</button><button type="button" class="aw-button" data-aw="reset-appearance">Restore original wallpaper & dark theme</button><p class="aw-muted">Empty URLs restore the original wallpaper. Saved settings are public.</p><button class="aw-primary" type="submit">Save appearance</button></form>';
   }
@@ -148,7 +148,7 @@ function installMedia(ANON){
  function revoke(map){for(const u of map.values())URL.revokeObjectURL(u);map.clear()}
  async function hydrate(rows,owner=false){
   const map=owner?ownerMedia:publicMedia,urls=new Set();
-  for(const r of rows){if(privatePath(r.url))urls.add(r.url);if(r.id===APPEARANCE_ID){try{const a=JSON.parse(r.body);for(const u of [a.lock,a.home])if(privatePath(u))urls.add(u)}catch{}}}
+  for(const r of rows){if(privatePath(r.url))urls.add(r.url);if(privatePath(r.chat_wallpaper))urls.add(r.chat_wallpaper);if(r.id===APPEARANCE_ID){try{const a=JSON.parse(r.body);for(const u of [a.lock,a.home])if(privatePath(u))urls.add(u)}catch{}}}
   if(!owner){for(const [v,u] of map)if(!urls.has(v)){URL.revokeObjectURL(u);map.delete(v)}}
   const token=owner?(session?(await ensureFreshSession()).access_token:null):ANON;
   if(!token)return;
@@ -241,6 +241,8 @@ function installMedia(ANON){
   function frame(header,html,convo=false){
     $("app-header").innerHTML=header;$("app-content").innerHTML=html;
     $("app-screen").classList.toggle("in-conversation",convo);
+    $("phone").classList.toggle("ammar-glass-chat",convo);
+    const surface=$("app-screen");const bg=convo?mediaUrl(displayRows("messages").find(r=>r.kind==="thread"&&r.id===state.thread)?.chat_wallpaper):"";surface.classList.toggle("ammar-chat-wallpaper",!!bg);if(bg)surface.style.setProperty("--chat-wallpaper","url("+JSON.stringify(bg)+")");else surface.style.removeProperty("--chat-wallpaper");
     $("app-screen").classList.remove("np-photo-page");
     $("phone").classList.remove("nakula-photos-mode");
     $("app-content").style.padding=convo?"0":"16px 21px 37px";
@@ -345,10 +347,10 @@ function ammarKeyboardMarkup(){
  const shift='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 1.8 13h5.6v8h9.2v-8h5.6L12 2z"/></svg>';
  const del='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H22v16H9L1 12 9 4z"/><path d="m12 9 6 6m0-6-6 6"/></svg>';
  return '<div class="au-visual-keyboard" id="au-visual-keyboard" aria-label="Simulated iPhone keyboard">'+
-  row('qwertyuiop')+row('asdfghjkl','au-middle-row')+
+  '<div class="au-predictive"><span>I</span><span>The</span><span>I\'m</span></div>'+row('qwertyuiop')+row('asdfghjkl','au-middle-row')+
   '<div class="au-key-row au-key-row-third">'+key('shift',shift,'au-key-modifier')+Array.from('zxcvbnm').map(char=>key(char,char)).join('')+key('delete',del,'au-key-modifier')+'</div>'+
-  '<div class="au-key-row au-key-row-bottom">'+key('123','123','au-key-modifier au-key-numbers')+key('globe','◎','au-key-modifier au-key-globe')+key('space','space','au-key-space')+key('return','return','au-key-modifier au-key-return')+'</div>'+
-  '<div class="au-keyboard-footer"><span></span></div></div>';
+  '<div class="au-key-row au-key-row-bottom">'+key('123','123','au-key-modifier au-key-numbers')+key('space',' ','au-key-space')+key('return','↵','au-key-modifier au-key-return')+'</div>'+
+  '<div class="au-keyboard-footer"><span class="au-footer-emoji">☻</span>'+glassIcon('mic')+'</div></div>';
 }
 
 
@@ -404,12 +406,26 @@ function ammarKeyboardMarkup(){
     if(key){key.classList.remove("au-key-pressed");void key.offsetWidth;key.classList.add("au-key-pressed");clearTimeout(key.ammarPressTimer);key.ammarPressTimer=setTimeout(()=>key.classList.remove("au-key-pressed"),105)}
     const t=performance.now();if(t-lastChatKeySound>=72){lastChatKeySound=t;ammarKeySound()}
   }
+  function glassIcon(name){
+    const paths={back:'<path d="m15 4-8 8 8 8"/>',chevron:'<path d="m9 5 7 7-7 7"/>',video:'<rect x="2.5" y="5.5" width="13.5" height="13" rx="3"/><path d="m16 10 5-3v10l-5-3"/>',plus:'<path d="M12 4v16M4 12h16"/>',mic:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5.5 10v2a6.5 6.5 0 0 0 13 0v-2M12 19v3m-4 0h8"/>',send:'<path d="M12 20V4m-7 7 7-7 7 7"/>',camera:'<rect x="2" y="6" width="20" height="15" rx="4"/><circle cx="12" cy="13" r="4"/><path d="m8 6 2-3h4l2 3"/>',photos:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="16" cy="8" r="2"/><path d="m4 17 5-6 5 5 3-3 4 4"/>',audio:'<path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/>',sticker:'<path d="M20 13a8 8 0 1 0-7 7l7-7Z"/><path d="M13 20v-4a3 3 0 0 1 3-3h4"/>',store:'<path d="m12 3-9 16m9-16 9 16M3 14h18"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',heart:'<path d="M12 21 3 12C-2 3 8 0 12 7c4-7 14-4 9 5Z"/>'};
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.plus)+'</svg>';
+  }
+  function chatComposer(g,typing=false,automatic=false){
+    const sms=g.profile?.chat_transport==="sms",placeholder=sms?"Text Message • SMS":"iMessage";
+    return '<div class="ammar-playback-composer glass-composer'+(typing?' ammar-keyboard-visible':'')+'"><button type="button" class="ammar-auto-plus glass-control" data-ammar="glass-attachments" aria-label="Attachments" aria-expanded="false">'+glassIcon("plus")+'</button><div class="glass-input"><div id="ammar-auto-typing" aria-live="off" data-placeholder="'+E(placeholder)+'"></div><span class="ammar-auto-send" aria-hidden="true">'+glassIcon(typing?"send":"mic")+'</span></div></div>'+(typing?ammarKeyboardMarkup():"");
+  }
   function playbackMarkup(g){
     const p=playbackState(state.thread,g.arr),done=p.count>=g.arr.length,next=g.arr[p.count],typing=!done&&!p.paused&&next?.direction==="me";
-    const plus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>';
-    const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>';
-    const controls='<div class="ammar-playback-controls"><span class="ammar-playback-label">'+(done?"Conversation complete":p.paused?"Paused":"Automatic chat")+'</span><button type="button" data-ammar="play-toggle" '+(done?'disabled':'')+'>'+(p.paused?"Resume":"Pause")+'</button><button type="button" data-ammar="play-restart">Replay</button><button type="button" data-ammar="play-skip" '+(done?'disabled':'')+'>Show all</button><button type="button" data-ammar="chat-sound" aria-pressed="'+chatSoundEnabled+'">'+(chatSoundEnabled?"Sound on":"Sound off")+'</button></div>';
-    return controls+'<div class="ammar-playback-composer'+(typing?' ammar-keyboard-visible':'')+'"><span class="ammar-auto-plus" aria-hidden="true">'+plus+'</span><div id="ammar-auto-typing" aria-live="off" data-placeholder="iMessage"></div><span class="ammar-auto-send" aria-hidden="true">'+arrow+'</span></div>'+(typing?ammarKeyboardMarkup():"");
+    const controls='<div class="ammar-playback-controls"><span class="ammar-playback-label">'+(done?"Complete":p.paused?"Paused":"Playback")+'</span><button type="button" data-ammar="play-toggle" '+(done?'disabled':'')+'>'+(p.paused?"Resume":"Pause")+'</button><button type="button" data-ammar="play-restart">Replay</button><button type="button" data-ammar="play-skip" '+(done?'disabled':'')+'>Show all</button><button type="button" data-ammar="chat-sound" aria-pressed="'+chatSoundEnabled+'">'+(chatSoundEnabled?"Sound on":"Sound off")+'</button></div>';
+    return controls+chatComposer(g,typing,true);
+  }
+  function openGlassAttachments(){
+    const conversation=document.querySelector("#phone .conversation");if(!conversation)return;
+    const old=conversation.querySelector(".glass-attachment-layer");if(old){old.remove();conversation.querySelector(".ammar-auto-plus")?.setAttribute("aria-expanded","false");return}
+    if(playbackContext&&playbackContext.id===state.thread&&!playbackContext.p.paused&&playbackContext.p.count<playbackContext.items.length){playbackContext.p.paused=true;render();return openGlassAttachments()}
+    const target=document.querySelector("#phone .conversation");if(!target)return;
+    const choices=[["camera","Camera","#626c79"],["photos","Photos","#a479d7"],["sticker","Stickers","#ac9be3"],["audio","Audio","#fa765c"],["store","Store","#3184ef"],["search","#images","#ef536f"],["heart","Digital Touch","#ea5086"]];
+    const layer=document.createElement("div");layer.className="glass-attachment-layer";layer.innerHTML='<button type="button" class="glass-attachment-dismiss" data-ammar="glass-attachments" aria-label="Close attachments"></button><div class="glass-attachment-menu glass-control" role="group" aria-label="Attachment menu">'+choices.map(([k,t,c])=>'<button type="button" data-ammar="glass-attachment-choice" data-choice="'+k+'" '+(k==="photos"?"":'aria-disabled="true"')+'><span class="glass-attachment-icon" style="--attachment-color:'+c+'">'+glassIcon(k)+'</span><span>'+E(t)+'</span>'+(k==="photos"?"":'<small>Preview</small>')+'</button>').join("")+'</div>';target.append(layer);target.querySelector(".ammar-auto-plus")?.setAttribute("aria-expanded","true");
   }
   function schedulePlayback(g){
     stopPlayback();
@@ -446,8 +462,9 @@ function messages(items){
   const automatic=g.profile?.playback_mode==="automatic";const p=automatic?playbackState(state.thread,g.arr):null;const shown=automatic?g.arr.slice(0,p.count):g.arr;
   const incoming=automatic&&!p.paused&&g.arr[p.count]?.direction==="them"?'<div class="bubble-row them ammar-incoming-indicator"><div class="ammar-typing-dots" aria-label="'+E(g.name)+' is typing"><i></i><i></i><i></i></div></div>':"";
   if(automatic)pendingPlayback=g;
-  return ['<button class="plain-btn" data-action="back">‹ Messages</button><div class="convo-head"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><div class="contact-name">'+E(g.name)+'</div></div><span style="width:75px"></span>',
-  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+shown.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+incoming+'</div>'+(automatic?playbackMarkup(g):'<div class="convo-local">Read-only conversation</div>')+'</div>',true];
+  const sms=g.profile?.chat_transport==="sms",header='<button type="button" class="glass-back glass-control" data-action="back" aria-label="Back to Messages">'+glassIcon("back")+'<span class="glass-back-count">'+groups.size+'</span></button><div class="convo-head glass-contact"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><button type="button" class="contact-name glass-control" data-ammar="glass-contact-info">'+E(g.name)+glassIcon("chevron")+'</button></div><button type="button" class="glass-video glass-control" data-ammar="glass-video" aria-label="Video call preview">'+glassIcon("video")+'</button>';
+  return [header,
+  '<div class="conversation glass-conversation'+(sms?' glass-sms':'')+'"><div class="convo-scroll" id="chat-scroll"><div class="glass-chat-service">'+(sms?"Text Message • SMS":"iMessage")+'</div>'+shown.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+incoming+'</div>'+(automatic?playbackMarkup(g):chatComposer(g))+'</div>',true];
  }
  return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.profile?.playback_mode==="automatic"?g.arr[playbackState(id,g.arr).count-1]:g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
 }
@@ -705,7 +722,7 @@ function workspace(){
    field("subtitle",kind==="account"?"Display name":kind==="thread"?"Contact description":selected==="music"?"Artist":"Date / time / subtitle",d.subtitle)+
    textfield("body",kind==="account"?"Bio":msg?"Message":post?"Caption":kind==="thread"?"About contact":selected==="letterboxd"?"Personal note / review":"Content",d.body)+
    field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":selected==="letterboxd"?"Poster image URL":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+(selected==="letterboxd"?lbFields(d):"")+
-   (kind==="thread"?'<label>Chat playback<select name="playback_mode"><option value="manual" '+(d.playback_mode!=="automatic"?"selected":"")+'>Manual chat · show all messages</option><option value="automatic" '+(d.playback_mode==="automatic"?"selected":"")+'>Automatic chat · animated conversation</option></select></label>':"")+field("position","Display order",d.position,"number",true)+(msg||kind==="thread"?'<small class="aw-muted">Publishing is managed from the conversation. Edits keep the current visibility.</small>':'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small>')+'<button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
+   (kind==="thread"?'<label>Chat playback<select name="playback_mode"><option value="manual" '+(d.playback_mode!=="automatic"?"selected":"")+'>Manual chat · show all messages</option><option value="automatic" '+(d.playback_mode==="automatic"?"selected":"")+'>Automatic chat · animated conversation</option></select></label><label>Message type<select name="chat_transport"><option value="imessage" '+(d.chat_transport!=="sms"?"selected":"")+'>iMessage · blue</option><option value="sms" '+(d.chat_transport==="sms"?"selected":"")+'>SMS · green</option></select></label>'+field("chat_wallpaper","Conversation wallpaper URL",d.chat_wallpaper||"","url")+'<small class="aw-muted">Leave empty for the native plain background.</small>':"")+field("position","Display order",d.position,"number",true)+(msg||kind==="thread"?'<small class="aw-muted">Publishing is managed from the conversation. Edits keep the current visibility.</small>':'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small>')+'<button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
   }else if(selected==="photos"){html=galleryWorkspace()}else if(isSpecial()){
    const p=getParent();
    if(p){
@@ -729,7 +746,7 @@ function workspace(){
   panel.innerHTML=head+(error?'<p class="aw-error" role="status">'+E(error)+'</p>':"")+'<div class="aw-content">'+html+'</div>';
   pendingNotice();
   const form=panel.querySelector("#aw-appearance,#aw-entry,#aw-compose");
-  if(form){if(form.id==="aw-appearance"){media.attach(form,form.elements.lock,"wallpaper");media.attach(form,form.elements.home,"wallpaper")}else if(form.id==="aw-compose"){media.attach(form,form.elements.url,"gallery")}else if(draft){const kind=draft.kind;const cropKind=["thread","account"].includes(kind)||selected==="about"?"avatar":kind==="post"?"post":kind==="message"||selected==="photos"||selected==="messages"||selected==="instagram"||selected==="letterboxd"?"gallery":null;if(cropKind)media.attach(form,form.elements.url,cropKind)}}
+  if(form){if(form.id==="aw-appearance"){media.attach(form,form.elements.lock,"wallpaper");media.attach(form,form.elements.home,"wallpaper")}else if(form.id==="aw-compose"){media.attach(form,form.elements.url,"gallery")}else if(draft){const kind=draft.kind;const cropKind=["thread","account"].includes(kind)||selected==="about"?"avatar":kind==="post"?"post":kind==="message"||selected==="photos"||selected==="messages"||selected==="instagram"||selected==="letterboxd"?"gallery":null;if(cropKind)media.attach(form,form.elements.url,cropKind);if(kind==="thread"&&form.elements.chat_wallpaper)media.attach(form,form.elements.chat_wallpaper,"wallpaper")}}
 
  }
  async function persist(d,skipConfirm=false){
@@ -853,6 +870,7 @@ function workspace(){
   if(fd.has("position"))d.position=Number(fd.get("position"));
   if(d.app==="letterboxd")readFilmFields(d,fd);
   if(d.kind==="thread"&&fd.has("playback_mode"))d.playback_mode=fd.get("playback_mode")==="automatic"?"automatic":"manual";
+  if(d.kind==="thread"&&fd.has("chat_transport")){d.chat_transport=fd.get("chat_transport")==="sms"?"sms":"imessage";d.chat_wallpaper=String(fd.get("chat_wallpaper")||"").trim();if(d.chat_wallpaper&&!safeUrl(d.chat_wallpaper)){error="Use an HTTPS wallpaper URL.";show();return}}
   d.published=compose?autoPublish():(d.kind==="message"||d.kind==="thread")?!!d.published:fd.has("published");
   if(compose){try{queueMessage(d,form)}catch(err){const old=form.querySelector(".aw-error");if(old)old.remove();const p=document.createElement("p");p.className="aw-error";p.textContent=err.message;form.prepend(p)}return}
   if(pendingSends.size)return;saving=true;error="";
@@ -895,6 +913,10 @@ function workspace(){
   document.addEventListener("click",async e=>{
     const el=e.target.closest("[data-ammar]");if(!el)return;
     const a=el.dataset.ammar;notice="";
+    if(a==="glass-attachments"){openGlassAttachments();return}
+    if(a==="glass-attachment-choice"){if(el.dataset.choice==="photos"){openApp("photos")}else showToast("Preview only · this is a simulated phone");return}
+    if(a==="glass-contact-info"){const r=displayRows("messages").find(r=>r.id===state.thread);showToast(r?.subtitle||"Archived conversation");return}
+    if(a==="glass-video"){showToast("Video calls are not available in this simulated phone.");return}
     if(a==="chat-sound"){toggleChatAudio(el);return}
     if(["play-toggle","play-restart","play-skip"].includes(a)){const c=playbackContext;if(!c||state.thread!==c.id)return;if(a==="play-toggle")c.p.paused=!c.p.paused;else if(a==="play-restart"){c.p.count=0;c.p.paused=false}else{c.p.count=c.items.length;c.p.paused=false}render();return}
     if(a==="quick-chat"&&work.active()){work.quick("messages","thread");return}
