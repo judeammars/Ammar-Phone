@@ -832,3 +832,12 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone .am-music-note{width:100%;text-align:left;margin:23px 0 0;padding-top:16px;border-top:1px solid #88888825}
 #phone .am-music-note h3{font-size:11px;letter-spacing:.08em;opacity:.6;margin:0 0 7px}
 #phone .am-music-note p{font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+
+
+/* Global saved-draft publication, immediately below Preview drafts. */
+#ammar-workspace .aw-post-all{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:0 0 15px;margin:0 0 14px;border-bottom:1px solid #88888826}
+#ammar-workspace .aw-post-all .aw-primary{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;border-radius:12px;font-weight:650}
+#ammar-workspace .aw-post-all .aw-post-count{min-width:25px;padding:3px 8px;border-radius:999px;background:#ffffff26;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+#ammar-workspace .aw-post-all .aw-primary:disabled{opacity:.45;cursor:default}
+#ammar-workspace .aw-post-all .aw-post-status{font-size:12px;line-height:1.4;margin:0;overflow-wrap:anywhere}
+#ammar-workspace .aw-post-all .aw-post-status:empty{display:none}
