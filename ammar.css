@@ -553,3 +553,39 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
     background:linear-gradient(to bottom,rgba(0,0,0,.7),transparent);
   }
 }
+
+
+/* Wallpaper-only hairline: subdued white edge on incoming bubbles,
+   including the outside curve of the tail. Outgoing bubbles remain borderless. */
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper .bubble-row.them .bubble{
+  --bubble-color:rgba(37,39,43,.72);
+  box-shadow:inset 0 0 0 .8px rgba(255,255,255,.27)!important;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper .bubble-row.them .bubble::after{
+  width:15px;height:17px;left:-4px;bottom:-5px;
+  background:transparent!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 17'%3E%3Cpath d='M5 0H15V6C12 12 7 15 1 16C0 16 0 15 1 14C5 10 5 6 5 0Z' fill='%2325272b' fill-opacity='.72'/%3E%3Cpath d='M5 1C5 6 5 10 1 14C0 15 0 16 1 16C7 15 12 12 15 6' stroke='white' stroke-opacity='.27' stroke-width='.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")!important;
+  background-size:100% 100%!important;background-repeat:no-repeat!important;
+  mask:none;-webkit-mask:none;
+}
+#phone.ammar-glass-chat .glass-conversation{--reply-line:#b6b6bf;--reply-ink:#707079}
+#phone.ammar-glass-chat.dark-ui .glass-conversation{--reply-line:#55565c;--reply-ink:#a1a1ab}
+#phone.ammar-glass-chat .ammar-chat-wallpaper .glass-conversation{--reply-line:rgba(190,200,209,.52);--reply-ink:rgba(255,255,255,.92)}
+#phone.ammar-glass-chat .glass-reply-meta{display:flex;justify-content:flex-start;margin:2px 0 1px 12px}
+#phone.ammar-glass-chat .glass-reply-meta.me{justify-content:flex-end;margin:2px 12px 1px 0}
+#phone.ammar-glass-chat .glass-reply-count{display:inline-flex;align-items:center;gap:3px;background:none;border:0;padding:3px 0;color:var(--reply-ink);font-family:inherit;font-size:12px;font-weight:550;cursor:pointer}
+#phone.ammar-glass-chat .glass-reply-count svg{width:12px;height:12px}
+#phone.ammar-glass-chat .glass-reply-connector{display:block;width:42px;height:26px;background:none;border:0;padding:0;margin:0 0 -3px 10px;color:var(--reply-line);cursor:pointer}
+#phone.ammar-glass-chat .glass-reply-connector.me{margin-left:auto;margin-right:10px;transform:scaleX(-1)}
+#phone.ammar-glass-chat .glass-reply-connector svg{display:block;width:38px;height:26px}
+#phone.ammar-glass-chat .glass-reply-quote{position:relative;display:flex;flex-direction:column;align-items:flex-start;max-width:75%;min-width:0;background:none;border:0;padding:0;margin:10px 0 -2px 8px;color:var(--reply-ink);font:inherit;cursor:pointer}
+#phone.ammar-glass-chat .glass-reply-quote.me{margin-left:auto;margin-right:8px;align-items:flex-end}
+#phone.ammar-glass-chat .glass-reply-quote span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;border:1px solid var(--reply-line);border-radius:15px;padding:6px 10px;font-size:12px}
+#phone.ammar-glass-chat .glass-reply-quote svg{width:33px;height:22px;color:var(--reply-line);margin-left:7px}
+#phone.ammar-glass-chat .glass-reply-quote.me svg{transform:scaleX(-1);margin:0 7px 0 0}
+#phone.ammar-glass-chat .glass-reply-highlight .bubble{animation:ammar-reply-highlight 1.25s ease}
+@keyframes ammar-reply-highlight{0%,45%{filter:brightness(1.2)}100%{filter:none}}
+#ammar-workspace .aw-reply-field{display:grid;gap:5px;margin:6px 0;font-size:12px}
+#ammar-workspace .aw-reply-field select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+#ammar-workspace .aw-reply-preview{display:block;opacity:.78;border-left:2px solid currentColor;padding-left:6px;margin-bottom:4px;font-size:10px}
+@media(prefers-reduced-motion:reduce){#phone.ammar-glass-chat .glass-reply-highlight .bubble{animation:none}}
