@@ -230,12 +230,20 @@ function installMedia(ANON){
 }
   const media=installMedia("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzbWFwbWl4ZnBpd3ZvcHRwYnh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwNTg2NDUsImV4cCI6MjExMDYzNDY0NX0.pNA6nxkiLKQVXtk_dN0Jy0rLJK3w1qZiniw3j3X4ACw");
   const mediaUrl=v=>media.mediaUrl(v);
+  async function fetchAllEntries(filter="",options={}){
+    const pageSize=500,result=[];
+    for(let offset=0;;offset+=pageSize){
+      const page=await req(base+"?select=*&order=position.asc,created_at.asc,id.asc&limit="+pageSize+"&offset="+offset+filter,options);
+      if(!Array.isArray(page))throw Error("Could not load entries.");
+      result.push(...page);if(page.length<pageSize)return result;
+    }
+  }
   async function loadPublic(){
-    try{publicRows=await req(base+"?select=*&published=eq.true&order=position.asc,created_at.asc",{token:null});loaded=true;loadError="";applySavedPin();await media.hydrate(publicRows);readAppearance();applyAppearance()}
+    try{publicRows=await fetchAllEntries("&published=eq.true",{token:null});loaded=true;loadError="";applySavedPin();await media.hydrate(publicRows);readAppearance();applyAppearance()}
     catch(e){loadError=e.message;loaded=true}
     if(state.screen==="app"&&state.view!=="ammar-admin"&&state.view!=="ammar-edit"&&state.view!=="ammar-login")render();
   }
-  async function loadAdmin(){allRows=await req(base+"?select=*&order=position.asc,created_at.asc");await media.hydrate(allRows,true)}
+  async function loadAdmin(){allRows=await fetchAllEntries();await media.hydrate(allRows,true)}
   const displayRows=app=>(work.preview()?[...allRows,...work.pendingRows()].sort((a,b)=>Number(a.position)-Number(b.position)||String(a.created_at||"").localeCompare(String(b.created_at||""))||String(a.id).localeCompare(String(b.id))):publicRows).filter(x=>x.app===app);
   function empty(){return '<p class="fine-title ammar-empty">'+E(!loaded?"Loading…":loadError?"Could not load content. Please refresh.":"Nothing here yet.")+'</p>'}
   // A single continuous vector outline forms both the rounded body and its
@@ -673,7 +681,8 @@ function workspace(){
  const rows=()=>allRows.filter(r=>r.app===selected);
  const roots=()=>rows().filter(r=>r.kind===(selected==="messages"?"thread":"account"));
  const pendingSends=new Map();
- let bulkBusy=false;
+ let bulkBusy=false,globalPostStatus="";
+ const savedDrafts=()=>allRows.filter(r=>!r.published&&r.app!=="settings");
  const ordered=(a,b)=>Number(a.position)-Number(b.position)||String(a.created_at||"").localeCompare(String(b.created_at||""))||String(a.id).localeCompare(String(b.id));
  const mergeSaved=(rows,row,visible=true)=>{const next=rows.filter(r=>r.id!==row.id);if(visible)next.push(row);return next.sort(ordered)};
  const children=()=>[...rows().filter(r=>r.parent_id===parent),...Array.from(pendingSends.values()).filter(x=>x.row.parent_id===parent).map(x=>x.row)].sort(ordered);
@@ -849,7 +858,9 @@ function workspace(){
   const visible=admin&&mq.matches;
   panel.hidden=!visible;document.body.classList.toggle("ammar-desktop-editor",visible);panel.dataset.theme=darkMode?"dark":"light";
   if(!visible)return;
-  const head='<header class="aw-header"><div><span class="aw-eyebrow">OWNER WORKSPACE</span><h1>Make it yours.</h1></div>'+A("logout","Sign out")+'</header><div class="aw-toolbar">'+A("home","Apps")+(selected?'<span> / '+E(titles[selected])+'</span>':"")+'<label class="aw-preview"><input type="checkbox" data-aw-preview '+(preview?"checked":"")+'> Preview drafts</label></div>';
+  const draftCount=savedDrafts().length;
+  const canPost=!!draftCount&&!saving&&!bulkBusy&&!pendingSends.size&&!draft;
+  const head='<header class="aw-header"><div><span class="aw-eyebrow">OWNER WORKSPACE</span><h1>Make it yours.</h1></div>'+A("logout","Sign out")+'</header><div class="aw-toolbar">'+A("home","Apps")+(selected?'<span> / '+E(titles[selected])+'</span>':"")+'<label class="aw-preview"><input type="checkbox" data-aw-preview '+(preview?"checked":"")+'> Preview drafts</label></div><div class="aw-post-all"><button type="button" class="aw-primary" data-aw="post-all-drafts" '+(canPost?"":"disabled")+'><span>Post All Drafts</span><span class="aw-post-count">'+draftCount+'</span></button><small class="aw-muted">All apps · saved drafts only</small><p class="aw-post-status" role="status">'+E(globalPostStatus)+'</p></div>';
   let html="";
   if(!selected){
    html='<p class="aw-muted">Select an app to edit its contents. Your phone on the left is a live preview.</p>'+groups.map(([name,apps])=>'<section class="aw-category"><h2>'+E(name)+'</h2><div class="aw-grid">'+apps.map(id=>'<button type="button" class="aw-tile" data-aw="app" data-app-id="'+id+'">'+(id==="letterboxd"?'<span class="app-icon icon-letterboxd">'+lbLogo+'</span><span class="app-name">Letterboxd</span>':appIcon({id,label:titles[id]}).replace(/^<button[^>]*>/,"") .replace(/<\/button>$/,"")).replace(/\sid="cal-icon-(?:day|number)"/g,"")+'<small>'+(id==='settings'?'Wallpaper & Appearance':allRows.filter(r=>r.app===id&&!r.parent_id).length+' entries')+'</small></button>').join("")+'</div></section>').join("");
@@ -929,6 +940,27 @@ function workspace(){
    try{await req(base+"?id=eq."+encodeURIComponent(q.row.id)+"&kind=eq.message",{method:"DELETE",prefer:"return=representation"});pendingSends.delete(q.row.id);const values=rememberComposer();refreshChat(values)}catch(err){q.status="failed";q.error=err.message;updatePendingRow(q.row.id)}return;
   }
   if(pendingSends.size){const node=panel.querySelector(".aw-send-status");if(node){node.textContent="Finish saving or retry failed messages before changing chat settings.";node.classList.add("aw-send-error")}return}
+  if(a==="post-all-drafts"){
+   if(!session||draft||bulkBusy||pendingSends.size)return;
+   const values=rememberComposer();saving=true;bulkBusy=true;b.disabled=true;
+   let applied=false;
+   try{
+    const fresh=await fetchAllEntries("&published=eq.false&app=neq.settings");
+    if(!fresh.length){globalPostStatus="All caught up. No saved drafts.";await loadAdmin();return}
+    const counts=new Map();
+    for(const r of fresh)counts.set(r.app,(counts.get(r.app)||0)+1);
+    const breakdown=Array.from(counts,([app,n])=>(titles[app]||app)+": "+n).join("\n");
+    if(!confirm("Post all "+fresh.length+" saved drafts across every app?\n\n"+breakdown+"\n\nThey will become public to anyone with the site link or API access. Unsaved content is not included. Continue?"))return;
+    const result=await req(base+"?published=eq.false&app=neq.settings",{method:"PATCH",body:{published:true,updated_at:new Date().toISOString()},prefer:"return=minimal"});
+    applied=true;
+    await loadAdmin();await loadPublic();
+    const remaining=savedDrafts().length;
+    if(loadError)globalPostStatus="Publication saved. Public preview refresh failed; reload the website.";
+    else globalPostStatus=remaining?("Posted saved drafts. "+remaining+" draft(s) remain; refresh and check."):"All drafts posted successfully.";
+   }catch(err){globalPostStatus=(applied?"Publication saved, but refresh failed. Reload to verify. ":"Could not post drafts. ")+err.message}
+   finally{saving=false;bulkBusy=false;refreshChat(values)}
+   return;
+  }
   if(a==="bulk-photos"){openBulkPhotos(galleryAlbum);return}
   if(a==="new-album"||a==="edit-album"){openAlbumEditor(a==="edit-album"?b.dataset.id:null);return}
   if(["gallery-library","gallery-albums","open-album"].includes(a)){
