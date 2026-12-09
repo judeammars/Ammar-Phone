@@ -688,3 +688,41 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 /* Inline emoji artwork follows the surrounding text size, not photo sizing. */
 #phone .ammar-emoji{display:inline;white-space:nowrap;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 #phone .ammar-emoji img.ammar-emoji-image{display:inline-block!important;width:1.18em!important;height:1.18em!important;min-width:0!important;max-width:none!important;max-height:none!important;object-fit:contain!important;vertical-align:-.20em;margin:0 .025em!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+
+
+/* iPhone status bar: compact solid battery, rounded cellular bars and Wi-Fi.
+   The level is a simulated phone value, not a reading of the visitor's device. */
+#phone .statusbar{
+  box-sizing:border-box;
+  height:52px;
+  padding:19px 26px 0 30px;
+  align-items:flex-start;
+  font-size:16px;
+  font-weight:600;
+  line-height:17px;
+  letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;
+}
+#phone .status-icons{height:17px;display:flex;align-items:center;gap:6px;padding-right:2px}
+#phone .status-signal{height:14px;display:flex;align-items:flex-end;gap:2px}
+#phone .status-signal i{width:3.2px;border-radius:2px;background:currentColor;opacity:1}
+#phone .status-signal .b1{height:6px}
+#phone .status-signal .b2{height:8.5px}
+#phone .status-signal .b3{height:11px}
+#phone .status-signal .b4{height:14px}
+#phone .status-icons .wifi{width:18px;height:14px;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#phone .status-battery{
+  position:relative;box-sizing:border-box;width:26px;height:13px;
+  border:0;border-radius:4px;
+  background:color-mix(in srgb,currentColor 40%,transparent);
+}
+#phone .status-battery .level{
+  position:absolute;left:0;top:0;bottom:0;
+  width:clamp(0%,var(--battery-level,50%),100%);
+  border-radius:4px 0 0 4px;background:currentColor;
+}
+#phone .status-battery .cap{
+  position:absolute;right:-3px;top:4px;width:2px;height:5px;
+  border-radius:0 2px 2px 0;background:currentColor;opacity:.48;
+}
+#phone.in-app.ammar-glass-chat:has(#app-screen.ammar-chat-wallpaper) .statusbar{color:#fff!important}
