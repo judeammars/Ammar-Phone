@@ -395,3 +395,81 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone .lb-review p{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5df}
 #phone .lb-empty,#phone .lb-disclaimer{color:#8192a4;font-size:12px;text-align:center;margin-top:24px;line-height:1.5}
 #phone .lb-disclaimer{font-size:10px;letter-spacing:.2px}
+
+
+/* Liquid Glass-inspired interface, scoped to Ammar Phone. */
+#phone{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;letter-spacing:-.012em}
+#phone .dock{background:rgba(230,235,243,.18);border:1px solid #ffffff35;box-shadow:inset 0 1px 1px #ffffff39,0 6px 25px #0002;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}
+#phone .app-icon{border-radius:23%;box-shadow:inset 0 1px 1px #ffffff35,0 2px 6px #0002}
+#phone .dynamic-island{width:clamp(112px,30%,126px);height:34px}
+#phone.ammar-glass-chat{--glass-text:#17171a;--glass-muted:#77777f;--glass-base:#fff;--glass-fill:rgba(246,246,249,.83);--glass-rim:rgba(80,80,90,.14);--glass-highlight:rgba(255,255,255,.8);--glass-incoming:#e9e9eb;--glass-blue:#007aff;--glass-green:#2ac84f}
+#phone.ammar-glass-chat.dark-ui{--glass-text:#f7f7f8;--glass-muted:#96969e;--glass-base:#000;--glass-fill:rgba(34,34,36,.78);--glass-rim:rgba(255,255,255,.17);--glass-highlight:rgba(255,255,255,.09);--glass-incoming:#252527}
+#phone.ammar-glass-chat #app-screen.ammar-chat-wallpaper{--glass-text:#fff;--glass-muted:#e2e2e5;--glass-fill:rgba(35,35,39,.56);--glass-rim:rgba(255,255,255,.32);--glass-highlight:rgba(255,255,255,.18);--glass-incoming:#393b40}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation{background:var(--glass-base)!important;color:var(--glass-text)!important}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper{background-image:linear-gradient(#0003,#0005),var(--chat-wallpaper)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation #app-header{position:relative;z-index:4;display:grid;grid-template-columns:1fr minmax(0,1.8fr) 1fr;align-items:start;min-height:104px;height:auto;padding:4px 18px 7px;background:transparent!important;color:var(--glass-text)!important;border:0!important;flex:none}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation #app-content{padding:0!important;background:transparent!important;min-height:0;color:var(--glass-text)!important;overflow:hidden!important;flex:1}
+#phone.ammar-glass-chat .glass-control,#phone.ammar-glass-chat .glass-input{box-sizing:border-box;background:var(--glass-fill);color:var(--glass-text);border:1px solid var(--glass-rim);box-shadow:inset 0 1px 1px var(--glass-highlight),0 2px 8px #00000012;-webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%);font:inherit}
+#phone.ammar-glass-chat .glass-back,#phone.ammar-glass-chat .glass-video{height:43px;min-width:43px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;margin-top:4px;cursor:pointer}
+#phone.ammar-glass-chat .glass-back{justify-self:start}
+#phone.ammar-glass-chat .glass-video{justify-self:end;width:43px;padding:0}
+#phone.ammar-glass-chat .glass-back svg,#phone.ammar-glass-chat .glass-video svg{width:23px;height:23px}
+#phone.ammar-glass-chat .glass-back-count{padding:3px 8px;background:var(--glass-text);color:var(--glass-base);border-radius:999px;min-width:24px;text-align:center;font-size:12px;font-weight:600}
+#phone.ammar-glass-chat .glass-contact{gap:0;padding:0;min-width:0;align-self:start}
+#phone.ammar-glass-chat .glass-contact .mini-avatar{position:relative;z-index:1;width:59px;height:59px;border-radius:50%;background:linear-gradient(165deg,#676277,#2d2548);color:white;font-size:27px;font-weight:600;overflow:hidden}
+#phone.ammar-glass-chat .glass-contact .mini-avatar img{width:100%;height:100%;object-fit:cover}
+#phone.ammar-glass-chat .glass-contact .contact-name{display:flex;align-items:center;justify-content:center;gap:3px;padding:7px 11px 5px;border-radius:999px;font-size:15px;font-weight:650;line-height:1.25;max-width:100%;margin-top:-4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+#phone.ammar-glass-chat .glass-contact .contact-name svg{width:13px;height:13px;flex:none;opacity:.55}
+#phone.ammar-glass-chat .glass-conversation{position:relative;height:100%;min-height:0;display:flex;flex-direction:column;background:transparent!important;color:var(--glass-text)}
+#phone.ammar-glass-chat .glass-conversation .convo-scroll{padding:10px 19px 15px;flex:1;min-height:0;background:transparent!important;overscroll-behavior:contain}
+#phone.ammar-glass-chat .glass-chat-service{text-align:center;color:var(--glass-muted);font-size:12px;font-weight:500;line-height:1.4;margin:4px 0 5px}
+#phone.ammar-glass-chat .glass-conversation .date-divider{font-size:11px;font-weight:500;color:var(--glass-muted);margin:10px 0 13px;line-height:1.4}
+#phone.ammar-glass-chat .glass-conversation .bubble-row{margin:0;padding:0 0 3px}
+#phone.ammar-glass-chat .glass-conversation .bubble-row+.bubble-row{margin-top:7px}
+#phone.ammar-glass-chat .glass-conversation .bubble-row.me+.bubble-row.me,#phone.ammar-glass-chat .glass-conversation .bubble-row.them+.bubble-row.them{margin-top:0}
+#phone.ammar-glass-chat .glass-conversation .bubble-row .bubble{--bubble-color:var(--glass-incoming);position:relative;box-sizing:border-box;max-width:81%;min-width:30px;padding:9px 13px;border-radius:20px;background:var(--bubble-color)!important;color:var(--glass-text)!important;font-size:15.5px;line-height:1.33;letter-spacing:-.018em;white-space:pre-wrap;overflow-wrap:anywhere;border:0;box-shadow:none;overflow:visible}
+#phone.ammar-glass-chat .glass-conversation .bubble-row.me .bubble{--bubble-color:var(--glass-blue);color:white!important}
+#phone.ammar-glass-chat .glass-sms .bubble-row.me .bubble{--bubble-color:var(--glass-green)}
+#phone.ammar-glass-chat .glass-conversation .bubble-row .bubble::before{display:none!important}
+#phone.ammar-glass-chat .glass-conversation .bubble-row .bubble::after{content:"";position:absolute;display:block;bottom:-5px;left:-4px;right:auto;width:15px;height:17px;border:0;border-radius:0;background:var(--bubble-color)!important;transform:none;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 17'%3E%3Cpath d='M5 0h10v6C12 12 7 15 1 16c-1 0-1-1 0-2C5 10 5 6 5 0Z'/%3E%3C/svg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 17'%3E%3Cpath d='M5 0h10v6C12 12 7 15 1 16c-1 0-1-1 0-2C5 10 5 6 5 0Z'/%3E%3C/svg%3E") center/contain no-repeat}
+#phone.ammar-glass-chat .glass-conversation .bubble-row.me .bubble::after{left:auto;right:-4px;transform:scaleX(-1)}
+#phone.ammar-glass-chat .glass-conversation .bubble-row.me:has(+.bubble-row.me) .bubble::after,#phone.ammar-glass-chat .glass-conversation .bubble-row.them:has(+.bubble-row.them) .bubble::after{display:none!important}
+#phone.ammar-glass-chat .glass-conversation .ammar-chat-photo{border-radius:15px;max-width:100%}
+#phone.ammar-glass-chat .glass-conversation .ammar-playback-controls{background:transparent!important;border:0!important;color:var(--glass-muted);padding:4px 16px;gap:5px;font-size:10px}
+#phone.ammar-glass-chat .glass-conversation .ammar-playback-controls button{color:var(--glass-text);background:var(--glass-fill);border:1px solid var(--glass-rim);padding:5px 7px;border-radius:999px;font-size:10px}
+#phone.ammar-glass-chat .glass-conversation .glass-composer{position:relative;display:flex;align-items:flex-end;gap:10px;background:transparent!important;padding:7px 19px 28px;min-height:0;flex:none}
+#phone.ammar-glass-chat .glass-conversation .glass-composer.ammar-keyboard-visible{padding-bottom:10px}
+#phone.ammar-glass-chat .glass-conversation .ammar-auto-plus{width:41px;height:41px;border-radius:50%;flex:none;display:grid;place-items:center;cursor:pointer}
+#phone.ammar-glass-chat .glass-conversation .ammar-auto-plus svg{width:24px;height:24px}
+#phone.ammar-glass-chat .glass-conversation .glass-input{flex:1;min-width:0;min-height:41px;display:flex;align-items:flex-end;gap:4px;padding:3px 5px 3px 12px;border-radius:24px}
+#phone.ammar-glass-chat .glass-input #ammar-auto-typing{flex:1;min-width:0;min-height:32px;max-height:88px;background:none!important;border:0!important;padding:7px 0;color:var(--glass-text)!important;font-size:14px;line-height:1.35;box-sizing:border-box}
+#phone.ammar-glass-chat #ammar-auto-typing:empty::before{color:var(--glass-muted);opacity:.8}
+#phone.ammar-glass-chat .glass-input .ammar-auto-send{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;background:transparent;color:var(--glass-muted);flex:none}
+#phone.ammar-glass-chat .glass-input .ammar-auto-send.ready,#phone.ammar-glass-chat .ammar-keyboard-visible .glass-input .ammar-auto-send{background:var(--glass-blue);color:#fff}
+#phone.ammar-glass-chat .glass-sms .glass-input .ammar-auto-send.ready,#phone.ammar-glass-chat .glass-sms .ammar-keyboard-visible .glass-input .ammar-auto-send{background:var(--glass-green)}
+#phone.ammar-glass-chat .glass-input .ammar-auto-send svg{width:20px;height:20px}
+#phone.in-app.ammar-glass-chat .au-visual-keyboard{box-sizing:border-box;height:auto;min-height:0;flex:none;padding:8px 6px 19px;gap:6px;background:#e5e5e9;border:1px solid #00000010;border-radius:26px 26px 0 0;box-shadow:inset 0 1px 1px #ffffff30}
+#phone.in-app.ammar-glass-chat.dark-ui .au-visual-keyboard,#phone.ammar-glass-chat .ammar-chat-wallpaper .au-visual-keyboard{background:rgba(25,25,27,.94);color:#fff;border-color:#ffffff22}
+#phone.ammar-glass-chat .au-predictive{display:grid;grid-template-columns:repeat(3,1fr);height:25px;align-items:center;text-align:center;color:var(--glass-muted);font-size:14px}
+#phone.ammar-glass-chat .au-predictive span+span{border-left:1px solid var(--glass-rim)}
+#phone.ammar-glass-chat .au-visual-keyboard .au-key-row{display:flex;gap:5px;min-height:0;justify-content:center}
+#phone.ammar-glass-chat .au-visual-keyboard .au-key{font:400 19px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;height:clamp(30px,5.2dvh,42px);border-radius:7px;box-shadow:none;background:#fff;color:#171717}
+#phone.ammar-glass-chat.dark-ui .au-visual-keyboard .au-key,#phone.ammar-glass-chat .ammar-chat-wallpaper .au-visual-keyboard .au-key{background:#3c3c3e;color:#fff}
+#phone.ammar-glass-chat .au-visual-keyboard .au-key.is-pressed,#phone.ammar-glass-chat .au-visual-keyboard .au-key.pressed{background:#8b8b92!important;color:#fff}
+#phone.ammar-glass-chat .au-visual-keyboard .au-key-space{flex:4}
+#phone.ammar-glass-chat .au-visual-keyboard .au-key-return,#phone.ammar-glass-chat .au-visual-keyboard .au-key-numbers{flex:1.5;font-size:15px}
+#phone.ammar-glass-chat .au-visual-keyboard .au-keyboard-footer{height:25px;display:flex;align-items:center;justify-content:space-between;padding:0 21px;color:var(--glass-text)}
+#phone.ammar-glass-chat .au-keyboard-footer .au-footer-emoji{font-size:23px;background:none;width:auto;height:auto;position:static}
+#phone.ammar-glass-chat .au-keyboard-footer svg{width:20px;height:20px}
+#phone.ammar-glass-chat .glass-attachment-layer{position:absolute;inset:0;z-index:12}
+#phone.ammar-glass-chat .glass-attachment-dismiss{position:absolute;inset:0;background:transparent;border:0;width:100%;height:100%}
+#phone.ammar-glass-chat .glass-attachment-menu{position:absolute;left:10px;bottom:74px;width:min(77%,290px);max-height:calc(100% - 86px);overflow:auto;padding:10px 12px;border-radius:29px;background:var(--glass-fill);-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);animation:glass-menu-in .17s ease-out;box-shadow:inset 0 1px 1px var(--glass-highlight),0 12px 36px #0004}
+#phone.ammar-glass-chat .glass-attachment-menu button{display:flex;align-items:center;width:100%;gap:15px;padding:10px 9px;border:0;background:none;color:var(--glass-text);text-align:left;font:400 18px/1.2 inherit;cursor:pointer}
+#phone.ammar-glass-chat .glass-attachment-menu button small{margin-left:auto;font-size:9px;color:var(--glass-muted)}
+#phone.ammar-glass-chat .glass-attachment-icon{display:grid;place-items:center;width:37px;height:37px;border-radius:50%;flex:none;background:linear-gradient(160deg,#ffffff40,transparent),var(--attachment-color);color:#fff;border:1px solid #ffffff55}
+#phone.ammar-glass-chat .glass-attachment-icon svg{width:23px;height:23px}
+#phone.ammar-glass-chat:has(.ammar-chat-wallpaper) .statusbar{color:#fff!important}
+#phone.ammar-glass-chat:has(.ammar-chat-wallpaper) .home-bar{background:#fff!important}
+@keyframes glass-menu-in{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:none}}
+@media(max-height:650px){#phone.in-app.ammar-glass-chat #app-screen.in-conversation #app-header{min-height:84px;padding-top:0}#phone.ammar-glass-chat .glass-contact .mini-avatar{width:45px;height:45px;font-size:21px}#phone.ammar-glass-chat .au-visual-keyboard .au-key{height:29px}#phone.ammar-glass-chat .glass-conversation .glass-composer{padding-bottom:19px}}
+@media(prefers-reduced-motion:reduce){#phone.ammar-glass-chat .glass-attachment-menu{animation:none}}
