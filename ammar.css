@@ -352,3 +352,46 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone .ob-replay{background:#fff;color:#233047;border:0;border-radius:12px;padding:10px 17px;font-weight:650;cursor:pointer}
 #phone .ob-help{text-align:center;font-size:10px;line-height:1.5;color:#b9c9df;padding:8px 8px 22px;flex:none;background:#1e2737}
 @media(max-height:650px){#phone .ob-joystick{width:62px;height:62px;bottom:10px}#phone .ob-jump{width:48px;height:48px;bottom:15px}#phone .ob-help{padding-bottom:12px}}
+
+
+/* Personal film diary, independent of the external Letterboxd service. */
+#phone .icon-letterboxd,#ammar-workspace .icon-letterboxd{background:#14181c;border-color:#ffffff20}
+.lb-logo{display:inline-flex;align-items:center;justify-content:center;width:58px;height:26px;flex:none}
+.lb-logo i{display:block;width:21px;height:21px;border-radius:50%;margin-left:-3px}
+.lb-logo i:first-child{background:#ff8000;margin-left:0}.lb-logo i:nth-child(2){background:#00e054}.lb-logo i:last-child{background:#40bcf4}
+.icon-letterboxd .lb-logo{width:85%;height:50%}.icon-letterboxd .lb-logo i{width:34%;height:auto;aspect-ratio:1}
+#phone #app-content:has(.lb-app){padding:0!important;background:#14181c;color:#d8e0e7}
+#phone .lb-app{box-sizing:border-box;min-height:100%;padding:16px 14px 35px;background:linear-gradient(180deg,#25303b 0,#14181c 200px);color:#d8e0e7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#phone .lb-brand{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:24px}
+#phone .lb-brand strong{font-size:26px;font-weight:800;letter-spacing:-1.2px;color:#fff}
+#phone .lb-profile{display:flex;align-items:center;gap:11px;margin-bottom:19px}
+#phone .lb-avatar{width:48px;height:48px;display:grid;place-items:center;background:#34465b;border-radius:50%;color:#fff;font-size:22px;font-weight:600;flex:none;border:1px solid #526b82}
+#phone .lb-app h2{margin:0 0 5px;color:#fff;line-height:1.15;font-size:20px;letter-spacing:-.4px}
+#phone .lb-profile p,#phone .lb-detail-top p{font-size:11px;line-height:1.5;margin:3px 0;color:#9aabbc}
+#phone .lb-stats{display:grid;grid-template-columns:repeat(3,1fr);padding:10px 0 14px;border-bottom:1px solid #38424d;margin-bottom:16px}
+#phone .lb-stats span{text-align:center;display:grid;gap:3px;color:#91a3b6;font-size:9px;letter-spacing:.7px}
+#phone .lb-stats span+span{border-left:1px solid #38424d}
+#phone .lb-stats b{font-size:20px;letter-spacing:0;color:#fff;font-weight:500}
+#phone .lb-app h3{font-weight:500;font-size:11px;color:#9aabba;letter-spacing:1px;margin:18px 0 10px}
+#phone .lb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 8px}
+#phone .lb-grid.lb-faves{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px;gap:6px}
+#phone .lb-film{padding:0;border:0;background:transparent;display:grid;align-content:start;gap:4px;text-align:left;color:#c9d2dc;font:inherit;min-width:0;cursor:pointer}
+#phone .lb-poster{position:relative;aspect-ratio:2/3;overflow:hidden;border-radius:4px;border:1px solid #566577;background:linear-gradient(150deg,#344755,#1b2632);box-shadow:0 2px 5px #0003}
+#phone .lb-poster-fallback{display:grid;place-content:center;text-align:center;position:absolute;inset:0;padding:8px;color:#d2d9e0;font-size:12px;font-weight:600;overflow-wrap:anywhere}
+#phone .lb-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#phone .lb-poster img[hidden]{display:none}
+#phone .lb-film strong{font-size:11px;line-height:1.25;color:#d8e0e7;overflow-wrap:anywhere}
+#phone .lb-film small,#phone .lb-unrated{font-size:10px;color:#8799aa}
+#phone .lb-stars{color:#00e054;font-size:12px}
+#phone .lb-heart{color:#ff8000!important}
+#phone .lb-watched{color:#00e054!important}
+#phone .lb-tag{color:#40bcf4!important}
+#phone .lb-tabs{display:flex;gap:0;border-bottom:1px solid #38424d;overflow-x:auto;margin:0 0 14px;scrollbar-width:none}
+#phone .lb-tabs button{flex:1;white-space:nowrap;border:0;border-bottom:2px solid transparent;background:none;color:#99a9b9;font:600 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:11px 6px;cursor:pointer}
+#phone .lb-tabs button.active{border-color:#00e054;color:#fff}
+#phone .lb-detail-top{display:grid;grid-template-columns:minmax(90px,36%) 1fr;align-items:start;gap:14px;padding:16px 0}
+#phone .lb-detail-top h2{font-size:22px;margin-top:4px}
+#phone .lb-review{padding-top:8px;border-top:1px solid #38424d}
+#phone .lb-review p{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5df}
+#phone .lb-empty,#phone .lb-disclaimer{color:#8192a4;font-size:12px;text-align:center;margin-top:24px;line-height:1.5}
+#phone .lb-disclaimer{font-size:10px;letter-spacing:.2px}
