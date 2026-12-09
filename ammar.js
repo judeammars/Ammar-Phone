@@ -250,7 +250,7 @@ function installMedia(ANON){
   }
   let bubbleShapeObserver=null;
   function attachBubbleShapes(){
-    const nodes=Array.from(document.querySelectorAll("#phone .glass-conversation .bubble-row[data-chat-id] .bubble"));
+    const nodes=Array.from(document.querySelectorAll("#phone .glass-conversation .bubble-row:is([data-chat-id],.ammar-incoming-indicator) .bubble"));
     if(!nodes.length)return;
     const paint=(el,w,h)=>{
       if(!w||!h||!el.isConnected)return;
@@ -509,7 +509,7 @@ function messages(items){
   const g=groups.get(state.thread);
   if(!g){state.view=null;return messages(items)}
   const automatic=g.profile?.playback_mode==="automatic";const p=automatic?playbackState(state.thread,g.arr):null;const shown=automatic?g.arr.slice(0,p.count):g.arr;
-  const incoming=automatic&&!p.paused&&g.arr[p.count]?.direction==="them"?'<div class="bubble-row them ammar-incoming-indicator"><div class="ammar-typing-dots" aria-label="'+E(g.name)+' is typing"><i></i><i></i><i></i></div></div>':"";
+  const incoming=automatic&&!p.paused&&g.arr[p.count]?.direction==="them"?'<div class="bubble-row them ammar-incoming-indicator"><div class="bubble glass-typing-bubble" role="status" aria-label="'+E(g.name)+' is typing"><svg class="glass-bubble-shape" aria-hidden="true" focusable="false"><path/></svg><span class="ammar-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>':"";
   if(automatic)pendingPlayback=g;
   const sms=g.profile?.chat_transport==="sms",header='<button type="button" class="glass-back glass-control" data-action="back" aria-label="Back to Messages">'+glassIcon("back")+'<span class="glass-back-count">'+groups.size+'</span></button><div class="convo-head glass-contact"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><button type="button" class="contact-name glass-control" data-ammar="glass-contact-info">'+E(g.name)+glassIcon("chevron")+'</button></div><button type="button" class="glass-video glass-control" data-ammar="glass-video" aria-label="Video call preview">'+glassIcon("video")+'</button>';
   return [header,
