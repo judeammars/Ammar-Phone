@@ -416,15 +416,17 @@ function classicMessages(items){
   }
 function ammarKeyboardMarkup(){
 
- const key=(char,label=char,extra='')=>{const iconKey=char==='shift'||char==='delete';const aria=iconKey?char:char==='globe'?'Language':char==='space'?'Space':char==='return'?'Return':label;return '<button type="button" tabindex="-1" class="au-key '+extra+'" data-au-key="'+E(char)+'" aria-label="'+E(aria)+'">'+(iconKey?label:E(label))+'</button>'};
+ const key=(char,label=char,extra='')=>{const iconKey=char==='shift'||char==='delete'||char==='return';const aria=iconKey?char:char==='globe'?'Language':char==='space'?'Space':char==='return'?'Return':label;return '<button type="button" tabindex="-1" class="au-key '+extra+'" data-au-key="'+E(char)+'" aria-label="'+E(aria)+'">'+(iconKey?label:E(label))+'</button>'};
  const row=(letters,extra='')=>'<div class="au-key-row '+extra+'">'+Array.from(letters).map(char=>key(char,char)).join('')+'</div>';
  const shift='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 1.8 13h5.6v8h9.2v-8h5.6L12 2z"/></svg>';
+ const ret='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6a3 3 0 0 1-3 3H4m5-5-5 5 5 5"/></svg>';
+ const emoji='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c2.3 2.7 5.7 2.7 8 0"/><circle cx="9" cy="9" r=".8" fill="currentColor"/><circle cx="15" cy="9" r=".8" fill="currentColor"/></svg>';
  const del='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H22v16H9L1 12 9 4z"/><path d="m12 9 6 6m0-6-6 6"/></svg>';
  return '<div class="au-visual-keyboard" id="au-visual-keyboard" aria-label="Simulated iPhone keyboard">'+
   '<div class="au-predictive"><span>I</span><span>The</span><span>I\'m</span></div>'+row('qwertyuiop')+row('asdfghjkl','au-middle-row')+
   '<div class="au-key-row au-key-row-third">'+key('shift',shift,'au-key-modifier')+Array.from('zxcvbnm').map(char=>key(char,char)).join('')+key('delete',del,'au-key-modifier')+'</div>'+
-  '<div class="au-key-row au-key-row-bottom">'+key('123','123','au-key-modifier au-key-numbers')+key('space',' ','au-key-space')+key('return','↵','au-key-modifier au-key-return')+'</div>'+
-  '<div class="au-keyboard-footer"><span class="au-footer-emoji">☻</span>'+glassIcon('mic')+'</div></div>';
+  '<div class="au-key-row au-key-row-bottom">'+key('123','123','au-key-modifier au-key-numbers')+key('space',' ','au-key-space')+key('return',ret,'au-key-modifier au-key-return')+'</div>'+
+  '<div class="au-keyboard-footer"><span class="au-footer-emoji" aria-hidden="true">'+emoji+'</span>'+glassIcon('mic')+'</div></div>';
 }
 
 
