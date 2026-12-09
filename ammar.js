@@ -305,8 +305,9 @@ function classicMessages(items){
   const automatic=g.profile?.playback_mode==="automatic";const p=automatic?playbackState(state.thread,g.arr):null;const shown=automatic?g.arr.slice(0,p.count):g.arr;
   const incoming=automatic&&!p.paused&&g.arr[p.count]?.direction==="them"?'<div class="bubble-row them ammar-incoming-indicator"><div class="ammar-typing-dots" aria-label="'+E(g.name)+' is typing"><i></i><i></i><i></i></div></div>':"";
   if(automatic)pendingPlayback=g;
+  const classicDividers=messageDayDividers(shown);
   return ['<button class="plain-btn" data-action="back">‹ Messages</button><div class="convo-head"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><div class="contact-name">'+E(g.name)+'</div></div><span style="width:75px"></span>',
-  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+shown.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+incoming+'</div>'+(automatic?classicPlaybackMarkup(g):'<div class="convo-local">Read-only conversation</div>')+'</div>',true];
+  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+shown.map((r,i)=>(classicDividers[i]?'<div class="date-divider">'+E(classicDividers[i])+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+incoming+'</div>'+(automatic?classicPlaybackMarkup(g):'<div class="convo-local">Read-only conversation</div>')+'</div>',true];
  }
  return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.profile?.playback_mode==="automatic"?g.arr[playbackState(id,g.arr).count-1]:g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
 }
@@ -525,16 +526,37 @@ function ammarKeyboardMarkup(){
     }
   }
 function replySnippet(r){return String(r?.body||"Photo").replace(/\s+/g," ").trim().slice(0,100)}
+// Display a date divider only when the archived conversation changes calendar day.
+function messageDayKey(label){
+ const raw=String(label||"").trim().toLowerCase();
+ const months=["january","february","march","april","may","june","july","august","september","october","november","december"];
+ const aliases=["januari","februari","maret","april","mei","juni","juli","agustus","september","oktober","november","desember"];
+ const monthIndex=t=>{const i=months.indexOf(t),j=aliases.indexOf(t);return i>=0?i+1:j>=0?j+1:months.findIndex(m=>m.slice(0,3)===t)+1};
+ let y,m,d,x;
+ if(x=raw.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/)){y=+x[1];m=+x[2];d=+x[3]}
+ else if(x=raw.match(/\b(\d{1,2})[ /-]+([a-z]+)[ ,/-]+(\d{4})\b/)){d=+x[1];m=monthIndex(x[2]);y=+x[3]}
+ else if(x=raw.match(/\b([a-z]+)\s+(\d{1,2}),?\s+(\d{4})\b/)){m=monthIndex(x[1]);d=+x[2];y=+x[3]}
+ else if(x=raw.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/)){d=+x[1];m=+x[2];y=+x[3]}
+ else return "";
+ if(m<1||m>12||d<1||d>31||y<1000)return "";
+ const dt=new Date(Date.UTC(y,m-1,d));
+ return dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):"";
+}
+function messageDayDividers(rows){
+ let last="";
+ return rows.map(r=>{const day=messageDayKey(r.subtitle);if(!day||day===last)return "";last=day;return new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(day+"T12:00:00Z"))});
+}
 function glassMessageRows(shown){
+ const dividers=messageDayDividers(shown);
  const byId=new Map(shown.map((r,i)=>[r.id,{r,i}])),replies=new Map();
  for(const [i,r] of shown.entries()){const target=byId.get(r.reply_to);if(target&&target.i<i){if(!replies.has(target.r.id))replies.set(target.r.id,[]);replies.get(target.r.id).push({r,i})}}
  return shown.map((r,i)=>{
-  const side=r.direction==="me"?"me":"them",target=byId.get(r.reply_to),valid=target&&target.i<i,adjacent=valid&&target.i===i-1&&!r.subtitle;
-  const children=replies.get(r.id)||[],inline=children.find(x=>x.i===i+1&&!x.r.subtitle);
+  const side=r.direction==="me"?"me":"them",target=byId.get(r.reply_to),valid=target&&target.i<i,adjacent=valid&&target.i===i-1&&!dividers[i];
+  const children=replies.get(r.id)||[],inline=children.find(x=>x.i===i+1&&!dividers[x.i]);
   const count=children.length>1||(children.length===1&&!inline)?'<button type="button" class="glass-reply-count" data-ammar="reply-jump" data-id="'+E(children[0].r.id)+'">'+children.length+' '+(children.length===1?"Reply":"Replies")+' '+glassIcon("chevron")+'</button>':"";
   const line=inline?'<button type="button" class="glass-reply-connector '+side+'" data-ammar="reply-jump" data-id="'+E(inline.r.id)+'" aria-label="View reply"><svg viewBox="0 0 42 30" fill="none" aria-hidden="true"><path d="M5 3V7Q5 25 25 25H39" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg></button>':"";
   const quote=valid&&!adjacent?'<button type="button" class="glass-reply-quote '+side+'" data-ammar="reply-jump" data-id="'+E(target.r.id)+'" aria-label="Jump to original message"><span>'+E(replySnippet(target.r))+'</span><svg viewBox="0 0 42 30" fill="none" aria-hidden="true"><path d="M5 3V7Q5 25 25 25H39" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button>':"";
-  return (r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+quote+'<div class="bubble-row '+side+'" data-chat-id="'+E(r.id)+'"><div class="bubble"><svg class="glass-bubble-shape" aria-hidden="true" focusable="false"><path/></svg>'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>'+(count?'<div class="glass-reply-meta '+side+'">'+count+'</div>':"")+line;
+  return (dividers[i]?'<div class="date-divider">'+E(dividers[i])+'</div>':"")+quote+'<div class="bubble-row '+side+'" data-chat-id="'+E(r.id)+'"><div class="bubble"><svg class="glass-bubble-shape" aria-hidden="true" focusable="false"><path/></svg>'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>'+(count?'<div class="glass-reply-meta '+side+'">'+count+'</div>':"")+line;
  }).join("");
 }
 function messages(items){
