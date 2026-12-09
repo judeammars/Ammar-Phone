@@ -273,17 +273,54 @@ function installMedia(ANON){
       nodes.forEach(el=>bubbleShapeObserver.observe(el));
     }
   }
+  // Temporary before/after screenshot mode. Set false to restore Liquid Glass.
+  const CLASSIC_MESSAGES_PREVIEW=true;
+  function classicKeyboardMarkup(){
+
+ const key=(char,label=char,extra='')=>{const iconKey=char==='shift'||char==='delete';const aria=iconKey?char:char==='globe'?'Language':char==='space'?'Space':char==='return'?'Return':label;return '<button type="button" tabindex="-1" class="au-key '+extra+'" data-au-key="'+E(char)+'" aria-label="'+E(aria)+'">'+(iconKey?label:E(label))+'</button>'};
+ const row=(letters,extra='')=>'<div class="au-key-row '+extra+'">'+Array.from(letters).map(char=>key(char,char)).join('')+'</div>';
+ const shift='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 1.8 13h5.6v8h9.2v-8h5.6L12 2z"/></svg>';
+ const del='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H22v16H9L1 12 9 4z"/><path d="m12 9 6 6m0-6-6 6"/></svg>';
+ return '<div class="au-visual-keyboard" id="au-visual-keyboard" aria-label="Simulated iPhone keyboard">'+
+  row('qwertyuiop')+row('asdfghjkl','au-middle-row')+
+  '<div class="au-key-row au-key-row-third">'+key('shift',shift,'au-key-modifier')+Array.from('zxcvbnm').map(char=>key(char,char)).join('')+key('delete',del,'au-key-modifier')+'</div>'+
+  '<div class="au-key-row au-key-row-bottom">'+key('123','123','au-key-modifier au-key-numbers')+key('globe','◎','au-key-modifier au-key-globe')+key('space','space','au-key-space')+key('return','return','au-key-modifier au-key-return')+'</div>'+
+  '<div class="au-keyboard-footer"><span></span></div></div>';
+}
+function classicPlaybackMarkup(g){
+    const p=playbackState(state.thread,g.arr),done=p.count>=g.arr.length,next=g.arr[p.count],typing=!done&&!p.paused&&next?.direction==="me";
+    const plus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>';
+    const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>';
+    const controls='<div class="ammar-playback-controls"><span class="ammar-playback-label">'+(done?"Conversation complete":p.paused?"Paused":"Automatic chat")+'</span><button type="button" data-ammar="play-toggle" '+(done?'disabled':'')+'>'+(p.paused?"Resume":"Pause")+'</button><button type="button" data-ammar="play-restart">Replay</button><button type="button" data-ammar="play-skip" '+(done?'disabled':'')+'>Show all</button><button type="button" data-ammar="chat-sound" aria-pressed="'+chatSoundEnabled+'">'+(chatSoundEnabled?"Sound on":"Sound off")+'</button></div>';
+    return controls+'<div class="ammar-playback-composer'+(typing?' ammar-keyboard-visible':'')+'"><span class="ammar-auto-plus" aria-hidden="true">'+plus+'</span><div id="ammar-auto-typing" aria-live="off" data-placeholder="iMessage"></div><span class="ammar-auto-send" aria-hidden="true">'+arrow+'</span></div>'+(typing?classicKeyboardMarkup():"");
+  }
+function classicMessages(items){
+ const groups=new Map();
+ const avatar=(r,name)=>mediaUrl(r?.url)?'<img class="ammar-contact-avatar" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':E(name.slice(0,2).toUpperCase());
+ for(const r of items.filter(r=>r.kind==="thread"))groups.set(r.id,{name:r.title,profile:r,arr:[]});
+ for(const r of items){if(r.kind==="message"){groups.get(r.parent_id)?.arr.push(r)}else if(!r.kind||r.kind==="entry"){if(!groups.has(r.title))groups.set(r.title,{name:r.title,arr:[]});groups.get(r.title).arr.push(r)}}
+ if(state.view==="ammar-thread"){
+  const g=groups.get(state.thread);
+  if(!g){state.view=null;return classicMessages(items)}
+  const automatic=g.profile?.playback_mode==="automatic";const p=automatic?playbackState(state.thread,g.arr):null;const shown=automatic?g.arr.slice(0,p.count):g.arr;
+  const incoming=automatic&&!p.paused&&g.arr[p.count]?.direction==="them"?'<div class="bubble-row them ammar-incoming-indicator"><div class="ammar-typing-dots" aria-label="'+E(g.name)+' is typing"><i></i><i></i><i></i></div></div>':"";
+  if(automatic)pendingPlayback=g;
+  return ['<button class="plain-btn" data-action="back">‹ Messages</button><div class="convo-head"><div class="mini-avatar">'+avatar(g.profile,g.name)+'</div><div class="contact-name">'+E(g.name)+'</div></div><span style="width:75px"></span>',
+  '<div class="conversation"><div class="convo-scroll" id="chat-scroll">'+shown.map(r=>(r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+'<div class="bubble-row '+(r.direction==="me"?"me":"them")+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>').join("")+incoming+'</div>'+(automatic?classicPlaybackMarkup(g):'<div class="convo-local">Read-only conversation</div>')+'</div>',true];
+ }
+ return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.profile?.playback_mode==="automatic"?g.arr[playbackState(id,g.arr).count-1]:g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
+}
   function frame(header,html,convo=false){
     if(bubbleShapeObserver){bubbleShapeObserver.disconnect();bubbleShapeObserver=null}
     $("app-header").innerHTML=header;$("app-content").innerHTML=html;
     $("app-screen").classList.toggle("in-conversation",convo);
-    $("phone").classList.toggle("ammar-glass-chat",convo);
-    const surface=$("app-screen");const bg=convo?mediaUrl(displayRows("messages").find(r=>r.kind==="thread"&&r.id===state.thread)?.chat_wallpaper):"";surface.classList.toggle("ammar-chat-wallpaper",!!bg);if(bg)surface.style.setProperty("--chat-wallpaper","url("+JSON.stringify(bg)+")");else surface.style.removeProperty("--chat-wallpaper");
+    $("phone").classList.toggle("ammar-glass-chat",convo&&!CLASSIC_MESSAGES_PREVIEW);
+    const surface=$("app-screen");const bg=convo&&!CLASSIC_MESSAGES_PREVIEW?mediaUrl(displayRows("messages").find(r=>r.kind==="thread"&&r.id===state.thread)?.chat_wallpaper):"";surface.classList.toggle("ammar-chat-wallpaper",!!bg);if(bg)surface.style.setProperty("--chat-wallpaper","url("+JSON.stringify(bg)+")");else surface.style.removeProperty("--chat-wallpaper");
     $("app-screen").classList.remove("np-photo-page");
     $("phone").classList.remove("nakula-photos-mode");
     $("app-content").style.padding=convo?"0":"16px 21px 37px";
     $("app-content").style.overflow=convo?"hidden":"auto";
-    if(convo){attachBubbleShapes();const el=$("chat-scroll");if(el)el.scrollTop=el.scrollHeight}
+    if(convo){if(!CLASSIC_MESSAGES_PREVIEW)attachBubbleShapes();const el=$("chat-scroll");if(el)el.scrollTop=el.scrollHeight}
     else $("app-content").scrollTop=0;
   }
   function galleryPhotos(items){return items.filter(r=>!r.kind||r.kind==="entry")}
@@ -501,6 +538,7 @@ function glassMessageRows(shown){
  }).join("");
 }
 function messages(items){
+ if(CLASSIC_MESSAGES_PREVIEW)return classicMessages(items);
  const groups=new Map();
  const avatar=(r,name)=>mediaUrl(r?.url)?'<img class="ammar-contact-avatar" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':E(name.slice(0,2).toUpperCase());
  for(const r of items.filter(r=>r.kind==="thread"))groups.set(r.id,{name:r.title,profile:r,arr:[]});
