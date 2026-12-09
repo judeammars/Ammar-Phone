@@ -1,6 +1,6 @@
 (function ammarPhone(API,KEY) {
   "use strict";
-  const titles={notes:"Notes",messages:"Messages",photos:"Photos",music:"Music",calendar:"Calendar",clock:"Clock",phone:"Phone",about:"Contacts",safari:"Safari",instagram:"Instagram",mail:"Mail",settings:"Settings"};
+  const titles={notes:"Notes",messages:"Messages",photos:"Photos",music:"Music",calendar:"Calendar",clock:"Clock",phone:"Phone",about:"Contacts",safari:"Safari",instagram:"Instagram",mail:"Mail",letterboxd:"Letterboxd",settings:"Settings"};
   let publicRows=[],allRows=[],session=null,admin=false,editing=null,adminApp="notes",busy=false,notice="",loaded=false,loadError="";
   const origRender=render, origBack=back;
   const safeUrl=v=>{try{const u=new URL(v);return u.protocol==="https:"?u.href:""}catch{return ""}};
@@ -461,6 +461,21 @@ function instagram(items){
  const feed=list.map(p=>{const a=accounts.find(a=>a.id===p.parent_id);return '<article class="ammar-ig-post"><button class="ammar-ig-author" data-ammar="ig-profile" data-id="'+E(a.id)+'">'+avatar(a)+'<strong>'+E(a.title)+'</strong><span>···</span></button>'+(mediaUrl(p.url)?'<img class="ammar-ig-image" src="'+E(mediaUrl(p.url))+'" alt="Post by '+E(a.title)+'" referrerpolicy="no-referrer">':"")+'<div class="ammar-ig-actions" aria-hidden="true">♡　♧　➤ <span>♧</span></div><p><strong>'+E(a.title)+'</strong> '+E(p.body)+'</p><small>'+E(p.subtitle)+'</small></article>'}).join("");
  return [header,'<div class="ammar-ig-feed">'+(profile?'<button class="plain-btn" data-ammar="ig-home">‹ Feed</button>':'<div class="ammar-ig-wordmark">Instagram</div>')+profileHtml+feed+(list.length?"":empty())+'</div>'];
 }
+  const lbLogo='<span class="lb-logo" aria-hidden="true"><i></i><i></i><i></i></span>';
+  let lbTab="films";
+  function lbPoster(r){const url=mediaUrl(r.url);return '<div class="lb-poster"><span class="lb-poster-fallback">'+E(r.title)+'</span>'+(url?'<img src="'+E(url)+'" alt="'+E(r.title)+' poster" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">':"")+'</div>'}
+  function lbStars(r){const n=Number(r.film_rating);return n>0?'<span class="lb-stars" aria-label="'+E(n)+' out of 5 stars">'+("★".repeat(Math.floor(n)))+(n%1?"½":"")+'</span>':'<span class="lb-unrated">Not rated</span>'}
+  function lbFilms(items,tab){return items.filter(r=>tab==="favorites"?r.film_favorite:tab==="watchlist"?r.film_watchlist||r.film_status==="watchlist":tab==="watched"?r.film_status==="watched":true)}
+  function letterboxd(items){
+    const selected=items.find(r=>r.id===state.note),header=pageHeader(state.view==="ammar-detail"?"Films":"Home","Letterboxd");
+    if(state.view==="ammar-detail"&&selected){const r=selected;return [header,'<div class="lb-app lb-detail"><div class="lb-detail-top">'+lbPoster(r)+'<div><h2>'+E(r.title)+'</h2><p>'+E(r.film_year||"")+'</p><p>'+E(r.subtitle||"")+'</p>'+lbStars(r)+(r.film_favorite?'<p class="lb-heart">♥ Favorite</p>':"")+(r.film_status==="watched"?'<p class="lb-watched">✓ Watched</p>':"")+(r.film_watchlist||r.film_status==="watchlist"?'<p class="lb-tag">On the watchlist</p>':"")+'</div></div><div class="lb-review"><h3>A LITTLE NOTE</h3><p>'+E(r.body||"No note yet.")+'</p></div><p class="lb-disclaimer">Personal film diary · not connected to Letterboxd</p></div>']}
+    if(state.view==="ammar-detail"){state.view=null;state.note=null}
+    const favorites=items.filter(r=>r.film_favorite),watched=items.filter(r=>r.film_status==="watched"),watchlist=lbFilms(items,"watchlist"),list=lbFilms(items,lbTab);
+    const card=r=>'<button type="button" class="lb-film" data-ammar="detail" data-id="'+E(r.id)+'" aria-label="'+E(r.title)+'">'+lbPoster(r)+'<strong>'+E(r.title)+'</strong><small>'+E(r.film_year||"")+(r.film_favorite?' <span class="lb-heart">♥</span>':"")+'</small>'+lbStars(r)+'</button>';
+    return [header,'<div class="lb-app"><div class="lb-brand">'+lbLogo+'<strong>letterboxd</strong></div><div class="lb-profile"><div class="lb-avatar">A</div><div><h2>Our little cinema</h2><p>Films, memories &amp; things to watch together.</p></div></div><div class="lb-stats"><span><b>'+items.length+'</b>FILMS</span><span><b>'+watched.length+'</b>WATCHED</span><span><b>'+watchlist.length+'</b>WATCHLIST</span></div>'+(favorites.length&&lbTab==="films"?'<h3>FAVORITE FILMS</h3><div class="lb-grid lb-faves">'+favorites.slice(0,4).map(card).join("")+'</div>':"")+'<nav class="lb-tabs" aria-label="Film collection">'+[["films","Films"],["favorites","Favorites"],["watched","Watched"],["watchlist","Watchlist"]].map(([k,t])=>'<button type="button" data-ammar="lb-tab" data-tab="'+k+'" aria-pressed="'+(lbTab===k)+'" class="'+(lbTab===k?"active":"")+'">'+t+'</button>').join("")+'</nav><div class="lb-grid">'+list.map(card).join("")+'</div>'+(list.length?"":'<p class="lb-empty">No films in this collection yet.</p>')+'<p class="lb-disclaimer">A personal archive inspired by Letterboxd.</p></div>'];
+  }
+  function lbFields(r){return '<label>Release year<input name="film_year" type="number" min="1888" max="2100" step="1" value="'+E(r.film_year??"")+'"></label><label>Rating<select name="film_rating"><option value="">Not rated</option>'+Array.from({length:10},(_,i)=>(i+1)/2).map(n=>'<option value="'+n+'" '+(Number(r.film_rating)===n?"selected":"")+'>'+n+' / 5</option>').join("")+'</select></label><label>Film status<select name="film_status">'+[["mentioned","Mentioned / not logged"],["watched","Watched"],["watchlist","To watch"]].map(([k,t])=>'<option value="'+k+'" '+((r.film_status||"mentioned")===k?"selected":"")+'>'+t+'</option>').join("")+'</select></label><label class="ammar-check"><input name="film_favorite" type="checkbox" '+(r.film_favorite?"checked":"")+'> Favorite film</label><label class="ammar-check"><input name="film_watchlist" type="checkbox" '+(r.film_watchlist?"checked":"")+'> Add to watchlist</label>'}
+  function readFilmFields(d,fd){if(d.app!=="letterboxd")return;d.film_year=fd.get("film_year")?Number(fd.get("film_year")):null;d.film_rating=fd.get("film_rating")?Number(fd.get("film_rating")):null;d.film_status=fd.get("film_status")||"mentioned";d.film_favorite=fd.has("film_favorite");d.film_watchlist=fd.has("film_watchlist")}
   function entryList(app,items){
     const title=titles[app];
     if(state.view==="ammar-detail"){
@@ -501,7 +516,7 @@ function workspace(){
  function restoreComposer(values){const form=panel.querySelector("#aw-compose");if(!form||!values)return;for(const [k,v] of Object.entries(values)){if(form.elements[k])form.elements[k].value=v}form.elements.url?.dispatchEvent(new Event("change",{bubbles:true}))}
  function refreshChat(values){show();restoreComposer(values);syncPhone()}
 
- const groups=[["Social",["instagram"]],["Messaging",["messages","mail","phone","about"]],["Library",["photos","notes","music"]],["Utilities",["calendar","clock","safari"]],["Personalization",["settings"]]];
+ const groups=[["Social",["instagram"]],["Messaging",["messages","mail","phone","about"]],["Library",["photos","notes","music","letterboxd"]],["Utilities",["calendar","clock","safari"]],["Personalization",["settings"]]];
  const A=(a,t,extra="")=>'<button type="button" class="aw-button" data-aw="'+a+'" '+extra+'>'+E(t)+'</button>';
  const img=(r,cls="aw-avatar")=>mediaUrl(r?.url)?'<img class="'+cls+'" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':'<span class="'+cls+' aw-initial">'+E((r?.title||"?").slice(0,2).toUpperCase())+'</span>';
  const rows=()=>allRows.filter(r=>r.app===selected);
@@ -682,14 +697,14 @@ function workspace(){
   const head='<header class="aw-header"><div><span class="aw-eyebrow">OWNER WORKSPACE</span><h1>Make it yours.</h1></div>'+A("logout","Sign out")+'</header><div class="aw-toolbar">'+A("home","Apps")+(selected?'<span> / '+E(titles[selected])+'</span>':"")+'<label class="aw-preview"><input type="checkbox" data-aw-preview '+(preview?"checked":"")+'> Preview drafts</label></div>';
   let html="";
   if(!selected){
-   html='<p class="aw-muted">Select an app to edit its contents. Your phone on the left is a live preview.</p>'+groups.map(([name,apps])=>'<section class="aw-category"><h2>'+E(name)+'</h2><div class="aw-grid">'+apps.map(id=>'<button type="button" class="aw-tile" data-aw="app" data-app-id="'+id+'">'+appIcon({id,label:titles[id]}).replace(/^<button[^>]*>/,"") .replace(/<\/button>$/,"").replace(/\sid="cal-icon-(?:day|number)"/g,"")+'<small>'+(id==='settings'?'Wallpaper & Appearance':allRows.filter(r=>r.app===id&&!r.parent_id).length+' entries')+'</small></button>').join("")+'</div></section>').join("");
+   html='<p class="aw-muted">Select an app to edit its contents. Your phone on the left is a live preview.</p>'+groups.map(([name,apps])=>'<section class="aw-category"><h2>'+E(name)+'</h2><div class="aw-grid">'+apps.map(id=>'<button type="button" class="aw-tile" data-aw="app" data-app-id="'+id+'">'+(id==="letterboxd"?'<span class="app-icon icon-letterboxd">'+lbLogo+'</span><span class="app-name">Letterboxd</span>':appIcon({id,label:titles[id]}).replace(/^<button[^>]*>/,"") .replace(/<\/button>$/,"")).replace(/\sid="cal-icon-(?:day|number)"/g,"")+'<small>'+(id==='settings'?'Wallpaper & Appearance':allRows.filter(r=>r.app===id&&!r.parent_id).length+' entries')+'</small></button>').join("")+'</div></section>').join("");
   }else if(selected==="settings"){html=appearanceForm(appearancePreview||appearance)+pinForm()}else if(draft){
    const d=draft,kind=d.kind||"entry",msg=kind==="message",post=kind==="post";
    html='<div class="aw-section-head"><h2>'+E(d.id?"Edit "+kind:"New "+kind)+'</h2>'+A("cancel","Cancel")+'</div><form id="aw-entry" class="ammar-form aw-form">'+(msg||post?'<p class="aw-muted">'+E(getParent()?.title||d.title)+'</p>':field("title",kind==="thread"?"Contact name":kind==="account"?"Instagram username":selected==="music"?"Song title":"Title",d.title,"text",true))+
    (msg?'<label>Sender<select name="direction"><option value="me" '+(d.direction==="me"?"selected":"")+'>Ammar · blue bubble</option><option value="them" '+(d.direction==="them"?"selected":"")+'>'+E(getParent()?.title||"Contact")+' · gray bubble</option></select></label>':"")+
    field("subtitle",kind==="account"?"Display name":kind==="thread"?"Contact description":selected==="music"?"Artist":"Date / time / subtitle",d.subtitle)+
-   textfield("body",kind==="account"?"Bio":msg?"Message":post?"Caption":kind==="thread"?"About contact":"Content",d.body)+
-   field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+
+   textfield("body",kind==="account"?"Bio":msg?"Message":post?"Caption":kind==="thread"?"About contact":selected==="letterboxd"?"Personal note / review":"Content",d.body)+
+   field("url",["thread","account"].includes(kind)?"Profile photo URL":msg?"Image attachment URL":selected==="letterboxd"?"Poster image URL":post||selected==="photos"?"Image URL":"Media / link URL",d.url,"url")+(selected==="letterboxd"?lbFields(d):"")+
    (kind==="thread"?'<label>Chat playback<select name="playback_mode"><option value="manual" '+(d.playback_mode!=="automatic"?"selected":"")+'>Manual chat · show all messages</option><option value="automatic" '+(d.playback_mode==="automatic"?"selected":"")+'>Automatic chat · animated conversation</option></select></label>':"")+field("position","Display order",d.position,"number",true)+(msg||kind==="thread"?'<small class="aw-muted">Publishing is managed from the conversation. Edits keep the current visibility.</small>':'<label class="ammar-check"><input type="checkbox" name="published" '+(d.published?"checked":"")+'> Publish for visitors</label><small class="aw-muted">Drafts are private. Published content is public.</small>')+'<button class="aw-primary" type="submit" '+(saving?"disabled":"")+'>Save changes</button></form>'+(d.id?A("delete","Delete entry",'class="aw-danger"'):"");
   }else if(selected==="photos"){html=galleryWorkspace()}else if(isSpecial()){
    const p=getParent();
@@ -709,12 +724,12 @@ function workspace(){
     if(legacy.length)html+='<h3>Existing entries</h3><div class="aw-list">'+legacy.map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row"><span>'+E(r.title)+'</span>'+mark(r)+'</button>').join("")+'</div>';
    }
   }else{
-   html='<div class="aw-section-head"><h2>'+E(titles[selected])+'</h2>'+A("new",selected==="photos"?"＋ Add photo":"＋ Add content")+(selected==="photos"?A("bulk-photos","＋ Bulk upload"):"")+'</div><div class="aw-list">'+rows().map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row">'+(selected==="photos"?img(r):"")+'<span><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||r.body.slice(0,100))+'</small></span>'+mark(r)+'</button>').join("")+'</div>'+(rows().length?"":'<p class="aw-muted">Nothing here yet. Add your first entry.</p>');
+   html='<div class="aw-section-head"><h2>'+E(titles[selected])+'</h2>'+A("new",selected==="photos"?"＋ Add photo":selected==="letterboxd"?"＋ Add film":"＋ Add content")+(selected==="photos"?A("bulk-photos","＋ Bulk upload"):"")+'</div><div class="aw-list">'+rows().map(r=>'<button type="button" data-aw="edit" '+attrs(r)+' class="aw-list-row">'+(selected==="photos"||selected==="letterboxd"?img(r):"")+'<span><strong>'+E(r.title)+'</strong><small>'+E(r.subtitle||r.body.slice(0,100))+'</small></span>'+mark(r)+'</button>').join("")+'</div>'+(rows().length?"":'<p class="aw-muted">Nothing here yet. Add your first entry.</p>');
   }
   panel.innerHTML=head+(error?'<p class="aw-error" role="status">'+E(error)+'</p>':"")+'<div class="aw-content">'+html+'</div>';
   pendingNotice();
   const form=panel.querySelector("#aw-appearance,#aw-entry,#aw-compose");
-  if(form){if(form.id==="aw-appearance"){media.attach(form,form.elements.lock,"wallpaper");media.attach(form,form.elements.home,"wallpaper")}else if(form.id==="aw-compose"){media.attach(form,form.elements.url,"gallery")}else if(draft){const kind=draft.kind;const cropKind=["thread","account"].includes(kind)||selected==="about"?"avatar":kind==="post"?"post":kind==="message"||selected==="photos"||selected==="messages"||selected==="instagram"?"gallery":null;if(cropKind)media.attach(form,form.elements.url,cropKind)}}
+  if(form){if(form.id==="aw-appearance"){media.attach(form,form.elements.lock,"wallpaper");media.attach(form,form.elements.home,"wallpaper")}else if(form.id==="aw-compose"){media.attach(form,form.elements.url,"gallery")}else if(draft){const kind=draft.kind;const cropKind=["thread","account"].includes(kind)||selected==="about"?"avatar":kind==="post"?"post":kind==="message"||selected==="photos"||selected==="messages"||selected==="instagram"||selected==="letterboxd"?"gallery":null;if(cropKind)media.attach(form,form.elements.url,cropKind)}}
 
  }
  async function persist(d,skipConfirm=false){
@@ -836,6 +851,7 @@ function workspace(){
   const form=e.target,fd=new FormData(form),compose=form.id==="aw-compose",d=compose?newDraft("message"):{...draft};
   for(const k of ["title","subtitle","body","url","direction"])if(fd.has(k))d[k]=String(fd.get(k)).trim();
   if(fd.has("position"))d.position=Number(fd.get("position"));
+  if(d.app==="letterboxd")readFilmFields(d,fd);
   if(d.kind==="thread"&&fd.has("playback_mode"))d.playback_mode=fd.get("playback_mode")==="automatic"?"automatic":"manual";
   d.published=compose?autoPublish():(d.kind==="message"||d.kind==="thread")?!!d.published:fd.has("published");
   if(compose){try{queueMessage(d,form)}catch(err){const old=form.querySelector(".aw-error");if(old)old.remove();const p=document.createElement("p");p.className="aw-error";p.textContent=err.message;form.prepend(p)}return}
@@ -856,7 +872,7 @@ function workspace(){
     stopObby();
     if(state.app==="calculator"){origRender();return}
     const rows=displayRows(state.app);
-    const result=state.app==="settings"?settings():state.app==="messages"?messages(rows):state.app==="photos"?photoMarkup(rows):state.app==="instagram"?instagram(rows):entryList(state.app,rows);
+    const result=state.app==="settings"?settings():state.app==="messages"?messages(rows):state.app==="photos"?photoMarkup(rows):state.app==="instagram"?instagram(rows):state.app==="letterboxd"?letterboxd(rows):entryList(state.app,rows);
     frame(...result);if(state.app==="photos"&&state.view==="ammar-detail")attachPhotoSwipe();if(pendingPlayback)schedulePlayback(pendingPlayback);
   };
   back=function(){
@@ -890,6 +906,7 @@ function workspace(){
     else if(a==="gallery-open-album"){state.ammarAlbum=el.dataset.id;state.view="ammar-album";state.note=null}
     else if(a==="gallery-step"){navigatePhoto(Number(el.dataset.step)===-1?-1:1);return}
     else if(a==="gallery-detail"){gallerySlide=0;if(state.view!=="ammar-album")state.ammarAlbum=null;state.note=el.dataset.id;state.view="ammar-detail"}
+    else if(a==="lb-tab"){if(state.app!=="letterboxd")return;lbTab=["films","favorites","watched","watchlist"].includes(el.dataset.tab)?el.dataset.tab:"films";state.view=null;state.note=null}
     else if(a==="detail"){state.note=el.dataset.id;state.view="ammar-detail"}
     else if(a==="thread"){state.thread=el.dataset.name;state.view="ammar-thread"}
     else if(a==="login"){state.view="ammar-login"}
@@ -927,6 +944,7 @@ function workspace(){
     finally{busy=false;if(submit)submit.disabled=false}
     render();
   });
+  if(!$("apps-grid").querySelector('[data-app="letterboxd"]'))$("apps-grid").insertAdjacentHTML("beforeend",'<button class="app-button" data-app="letterboxd" aria-label="Open Letterboxd"><span class="app-icon icon-letterboxd">'+lbLogo+'</span><span class="app-name">Letterboxd</span></button>');
   // Local Roblox-inspired game icon, no external asset required.
   if(!$("apps-grid").querySelector('[data-app="roblox"]'))$("apps-grid").insertAdjacentHTML("beforeend",'<button class="app-button" data-app="roblox" aria-label="Open Roblox"><span class="app-icon icon-roblox"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f5f5f7" fill-rule="evenodd" d="M13 3 61 13 51 61 3 51Zm12 22-3 14 14 3 3-14Z"/></svg></span><span class="app-name">Roblox</span></button>');
   // Keep the original device shell and icons, but isolate old AU content and local browser state.
