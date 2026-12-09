@@ -593,7 +593,7 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 
 /* Continuous iOS bubble silhouette: broad rounded corners, generous inset,
    and a curved lower tail that is part of the same vector as the bubble. */
-#phone.ammar-glass-chat .glass-conversation .bubble-row[data-chat-id] .bubble{
+#phone.ammar-glass-chat .glass-conversation .bubble-row:is([data-chat-id],.ammar-incoming-indicator) .bubble{
   padding:10px 16px;
   min-width:39px;
   min-height:40px;
@@ -607,7 +607,7 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone.ammar-glass-chat .glass-conversation .bubble-row[data-chat-id]:has(+.bubble-row.me).me,
 #phone.ammar-glass-chat .glass-conversation .bubble-row[data-chat-id]:has(+.bubble-row.them[data-chat-id]).them{padding-bottom:2px}
 #phone.ammar-glass-chat .glass-bubble-shape{display:none}
-#phone.in-app.ammar-glass-chat #app-screen.in-conversation .bubble-row[data-chat-id] .bubble.glass-bubble-shaped{
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .bubble-row:is([data-chat-id],.ammar-incoming-indicator) .bubble.glass-bubble-shaped{
   isolation:isolate;
   background:transparent!important;
   box-shadow:none!important;
@@ -615,7 +615,7 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
 }
-#phone.in-app.ammar-glass-chat #app-screen.in-conversation .bubble-row[data-chat-id] .bubble.glass-bubble-shaped::after{display:none!important}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .bubble-row:is([data-chat-id],.ammar-incoming-indicator) .bubble.glass-bubble-shaped::after{display:none!important}
 #phone.ammar-glass-chat .glass-bubble-shaped .glass-bubble-shape{
   display:block;
   position:absolute;
@@ -629,7 +629,7 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper .bubble-row.them .glass-bubble-shape path{
   stroke:rgba(255,255,255,.27);stroke-width:.8;
 }
-#phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper .bubble-row[data-chat-id] .bubble.glass-bubble-shaped::before{
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper .bubble-row:is([data-chat-id],.ammar-incoming-indicator) .bubble.glass-bubble-shaped::before{
   content:"";
   display:block!important;
   position:absolute;
@@ -643,3 +643,43 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
   -webkit-backdrop-filter:blur(17px) saturate(140%);
   backdrop-filter:blur(17px) saturate(140%);
 }
+
+/* Match the animated incoming indicator to the actual chat bubble material. */
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .ammar-incoming-indicator{
+  padding-bottom:8px;
+  margin-top:7px;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .ammar-incoming-indicator .glass-typing-bubble{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  width:66px;
+  min-height:39px;
+  padding:10px 14px;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .glass-typing-bubble .ammar-typing-dots{
+  width:auto;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  background:transparent!important;
+  border:0;
+  box-shadow:none;
+  padding:0;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .glass-typing-bubble .ammar-typing-dots i{
+  width:7px;
+  height:7px;
+  flex:none;
+  background:var(--glass-muted);
+  animation:ammar-glass-dot-pulse 1.15s ease-in-out infinite;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper .glass-typing-bubble .ammar-typing-dots i{
+  background:rgba(255,255,255,.7);
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .glass-typing-bubble .ammar-typing-dots i:nth-child(2){animation-delay:.15s}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .glass-typing-bubble .ammar-typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes ammar-glass-dot-pulse{0%,60%,100%{opacity:.4;transform:scale(.92)}30%{opacity:1;transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){#phone.in-app.ammar-glass-chat #app-screen.in-conversation .glass-typing-bubble .ammar-typing-dots i{animation:none;opacity:.7}}
