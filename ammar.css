@@ -455,7 +455,7 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone.ammar-glass-chat .au-visual-keyboard .au-key-row{display:flex;gap:5px;min-height:0;justify-content:center}
 #phone.ammar-glass-chat .au-visual-keyboard .au-key{font:400 19px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;height:clamp(30px,5.2dvh,42px);border-radius:7px;box-shadow:none;background:#fff;color:#171717}
 #phone.ammar-glass-chat.dark-ui .au-visual-keyboard .au-key,#phone.ammar-glass-chat .ammar-chat-wallpaper .au-visual-keyboard .au-key{background:#3c3c3e;color:#fff}
-#phone.ammar-glass-chat .au-visual-keyboard .au-key.is-pressed,#phone.ammar-glass-chat .au-visual-keyboard .au-key.pressed{background:#8b8b92!important;color:#fff}
+#phone.ammar-glass-chat .au-visual-keyboard .au-key.au-key-pressed,#phone.ammar-glass-chat .au-visual-keyboard .au-key.pressed{background:#8b8b92!important;color:#fff}
 #phone.ammar-glass-chat .au-visual-keyboard .au-key-space{flex:4}
 #phone.ammar-glass-chat .au-visual-keyboard .au-key-return,#phone.ammar-glass-chat .au-visual-keyboard .au-key-numbers{flex:1.5;font-size:15px}
 #phone.ammar-glass-chat .au-visual-keyboard .au-keyboard-footer{height:25px;display:flex;align-items:center;justify-content:space-between;padding:0 21px;color:var(--glass-text)}
@@ -464,7 +464,7 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone.ammar-glass-chat .glass-attachment-layer{position:absolute;inset:0;z-index:12}
 #phone.ammar-glass-chat .glass-attachment-dismiss{position:absolute;inset:0;background:transparent;border:0;width:100%;height:100%}
 #phone.ammar-glass-chat .glass-attachment-menu{position:absolute;left:10px;bottom:74px;width:min(77%,290px);max-height:calc(100% - 86px);overflow:auto;padding:10px 12px;border-radius:29px;background:var(--glass-fill);-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);animation:glass-menu-in .17s ease-out;box-shadow:inset 0 1px 1px var(--glass-highlight),0 12px 36px #0004}
-#phone.ammar-glass-chat .glass-attachment-menu button{display:flex;align-items:center;width:100%;gap:15px;padding:10px 9px;border:0;background:none;color:var(--glass-text);text-align:left;font:400 18px/1.2 inherit;cursor:pointer}
+#phone.ammar-glass-chat .glass-attachment-menu button{display:flex;align-items:center;width:100%;gap:15px;padding:10px 9px;border:0;background:none;color:var(--glass-text);text-align:left;font-family:inherit;font-size:18px;font-weight:400;line-height:1.2;cursor:pointer}
 #phone.ammar-glass-chat .glass-attachment-menu button small{margin-left:auto;font-size:9px;color:var(--glass-muted)}
 #phone.ammar-glass-chat .glass-attachment-icon{display:grid;place-items:center;width:37px;height:37px;border-radius:50%;flex:none;background:linear-gradient(160deg,#ffffff40,transparent),var(--attachment-color);color:#fff;border:1px solid #ffffff55}
 #phone.ammar-glass-chat .glass-attachment-icon svg{width:23px;height:23px}
@@ -473,3 +473,8 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 @keyframes glass-menu-in{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:none}}
 @media(max-height:650px){#phone.in-app.ammar-glass-chat #app-screen.in-conversation #app-header{min-height:84px;padding-top:0}#phone.ammar-glass-chat .glass-contact .mini-avatar{width:45px;height:45px;font-size:21px}#phone.ammar-glass-chat .au-visual-keyboard .au-key{height:29px}#phone.ammar-glass-chat .glass-conversation .glass-composer{padding-bottom:19px}}
 @media(prefers-reduced-motion:reduce){#phone.ammar-glass-chat .glass-attachment-menu{animation:none}}
+
+#phone.ammar-glass-chat .glass-conversation .bubble-row.them .bubble{background:var(--bubble-color)!important;color:var(--glass-text)!important}
+#phone.ammar-glass-chat .glass-conversation .ammar-incoming-indicator .bubble::after{display:none!important}
+#phone.ammar-glass-chat .glass-back-count{background:#f5f5f7;color:#17171a}
+#phone.ammar-glass-chat.ammar-light-ui:not(:has(.ammar-chat-wallpaper)) .glass-back-count{background:#222;color:#fff}
