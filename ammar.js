@@ -274,7 +274,7 @@ function installMedia(ANON){
     }
   }
   // Temporary before/after screenshot mode. Set false to restore Liquid Glass.
-  const CLASSIC_MESSAGES_PREVIEW=true;
+  const CLASSIC_MESSAGES_PREVIEW=false;
   function classicKeyboardMarkup(){
 
  const key=(char,label=char,extra='')=>{const iconKey=char==='shift'||char==='delete';const aria=iconKey?char:char==='globe'?'Language':char==='space'?'Space':char==='return'?'Return':label;return '<button type="button" tabindex="-1" class="au-key '+extra+'" data-au-key="'+E(char)+'" aria-label="'+E(aria)+'">'+(iconKey?label:E(label))+'</button>'};
