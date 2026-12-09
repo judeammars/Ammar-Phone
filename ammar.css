@@ -683,3 +683,8 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone.in-app.ammar-glass-chat #app-screen.in-conversation .glass-typing-bubble .ammar-typing-dots i:nth-child(3){animation-delay:.3s}
 @keyframes ammar-glass-dot-pulse{0%,60%,100%{opacity:.4;transform:scale(.92)}30%{opacity:1;transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){#phone.in-app.ammar-glass-chat #app-screen.in-conversation .glass-typing-bubble .ammar-typing-dots i{animation:none;opacity:.7}}
+
+
+/* Inline emoji artwork follows the surrounding text size, not photo sizing. */
+#phone .ammar-emoji{display:inline;white-space:nowrap;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#phone .ammar-emoji img.ammar-emoji-image{display:inline-block!important;width:1.18em!important;height:1.18em!important;min-width:0!important;max-width:none!important;max-height:none!important;object-fit:contain!important;vertical-align:-.20em;margin:0 .025em!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
