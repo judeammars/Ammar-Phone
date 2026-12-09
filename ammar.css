@@ -726,3 +726,82 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
   border-radius:0 2px 2px 0;background:currentColor;opacity:.48;
 }
 #phone.in-app.ammar-glass-chat:has(#app-screen.ammar-chat-wallpaper) .statusbar{color:#fff!important}
+
+
+/* iOS glass keyboard: translucent material over the conversation wallpaper.
+   Scoped to modern Messages; the simulated typing engine is unchanged. */
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard{
+  --kb-panel:rgba(221,223,229,.68);
+  --kb-key:rgba(255,255,255,.91);
+  --kb-text:#161618;
+  --kb-muted:#606168;
+  --kb-rim:rgba(255,255,255,.66);
+  --kb-shadow:rgba(40,42,50,.12);
+  position:relative;z-index:3;box-sizing:border-box;
+  display:flex;flex-direction:column;flex:none;height:auto;min-height:0;
+  width:100%;gap:7px;padding:7px 5px max(15px,env(safe-area-inset-bottom,0px));
+  background:var(--kb-panel)!important;color:var(--kb-text);
+  border:1px solid var(--kb-rim);border-bottom:0;border-radius:29px 29px 0 0;
+  -webkit-backdrop-filter:blur(32px) saturate(155%);
+  backdrop-filter:blur(32px) saturate(155%);
+  box-shadow:inset 0 1px 1px #ffffff38,0 -5px 22px #0000000c;
+}
+#phone.in-app.ammar-glass-chat.dark-ui #app-screen.in-conversation .au-visual-keyboard,
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper .au-visual-keyboard{
+  --kb-panel:rgba(30,30,34,.63);
+  --kb-key:rgba(112,112,119,.44);
+  --kb-text:#fff;
+  --kb-muted:#d9d9de;
+  --kb-rim:rgba(255,255,255,.17);
+  --kb-shadow:rgba(0,0,0,.19);
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-predictive{
+  height:30px;flex:none;align-items:center;color:var(--kb-text);
+  font-size:15px;letter-spacing:-.018em;margin:0 6px 1px;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-predictive span+span{border-left:1px solid color-mix(in srgb,var(--kb-muted) 25%,transparent)}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-key-row{flex:none;gap:5px;width:100%;box-sizing:border-box}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-middle-row{padding:0 17px}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key{
+  height:clamp(34px,5.6dvh,44px);min-width:0;border-radius:7px;
+  border:0;background:var(--kb-key)!important;color:var(--kb-text)!important;
+  font:400 21px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.025em;box-shadow:0 1px 1px var(--kb-shadow),inset 0 1px 0 #ffffff0d;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-key-row-third .au-key-modifier{flex:1.35}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-key-row-bottom .au-key{font-size:16px;height:clamp(34px,5.6dvh,44px)}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-key-row-bottom .au-key-space{flex:4.7}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-key-row-bottom :is(.au-key-return,.au-key-numbers){flex:1.45}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-key svg{width:21px;height:21px}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key.au-key-pressed{
+  background:color-mix(in srgb,var(--kb-key) 65%,var(--kb-muted))!important;
+  color:var(--kb-text)!important;transform:translateY(1px);box-shadow:none;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-keyboard-footer{
+  flex:none;height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 21px;color:var(--kb-text);
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-keyboard-footer .au-footer-emoji{
+  display:grid;place-items:center;width:25px;height:25px;background:transparent;position:static;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-keyboard-footer svg{width:23px;height:23px}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .glass-composer.ammar-keyboard-visible{padding-bottom:7px}
+@media(max-height:650px){
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard{gap:5px;padding-top:5px;padding-bottom:12px}
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key{height:29px;font-size:18px}
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-predictive{height:23px;font-size:13px}
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-keyboard-footer{height:19px}
+}
+@media(max-width:350px){
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-key-row{gap:3px}
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-middle-row{padding:0 12px}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard{background:rgba(224,225,230,.96)!important}
+ #phone.in-app.ammar-glass-chat.dark-ui #app-screen.in-conversation .au-visual-keyboard,
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper .au-visual-keyboard{background:rgba(32,32,36,.95)!important}
+}
+@media(prefers-reduced-transparency:reduce){
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard{-webkit-backdrop-filter:none;backdrop-filter:none;background:#e0e1e6!important}
+ #phone.in-app.ammar-glass-chat.dark-ui #app-screen.in-conversation .au-visual-keyboard,
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation.ammar-chat-wallpaper .au-visual-keyboard{background:#202024!important}
+}
