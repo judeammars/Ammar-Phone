@@ -238,7 +238,43 @@ function installMedia(ANON){
   async function loadAdmin(){allRows=await req(base+"?select=*&order=position.asc,created_at.asc");await media.hydrate(allRows,true)}
   const displayRows=app=>(work.preview()?[...allRows,...work.pendingRows()].sort((a,b)=>Number(a.position)-Number(b.position)||String(a.created_at||"").localeCompare(String(b.created_at||""))||String(a.id).localeCompare(String(b.id))):publicRows).filter(x=>x.app===app);
   function empty(){return '<p class="fine-title ammar-empty">'+E(!loaded?"Loading…":loadError?"Could not load content. Please refresh.":"Nothing here yet.")+'</p>'}
+  // A single continuous vector outline forms both the rounded body and its
+  // curved tail. This avoids an overlapping, darker seam on translucent bubbles.
+  function iosBubblePath(width,height,side,tail){
+    const w=Math.max(24,width),h=Math.max(24,height),r=Math.min(20,h/2,w/2),n=v=>Math.round(v*100)/100;
+    const p=(x,y)=>n(1+(side==="them"?w-x:x))+" "+n(1+y);
+    const bottom=tail?
+      "Q "+p(w,h-r*.35)+" "+p(w-7,h-4)+" C "+p(w-11,h-1)+" "+p(w-10,h+3)+" "+p(w-6,h+6)+" Q "+p(w-5,h+8)+" "+p(w-9,h+7)+" C "+p(w-15,h+6)+" "+p(w-19,h+1)+" "+p(w-22,h):
+      "Q "+p(w,h)+" "+p(w-r,h);
+    return "M "+p(r,0)+" L "+p(w-r,0)+" Q "+p(w,0)+" "+p(w,r)+" L "+p(w,h-r)+" "+bottom+" L "+p(r,h)+" Q "+p(0,h)+" "+p(0,h-r)+" L "+p(0,r)+" Q "+p(0,0)+" "+p(r,0)+" Z";
+  }
+  let bubbleShapeObserver=null;
+  function attachBubbleShapes(){
+    const nodes=Array.from(document.querySelectorAll("#phone .glass-conversation .bubble-row[data-chat-id] .bubble"));
+    if(!nodes.length)return;
+    const paint=(el,w,h)=>{
+      if(!w||!h||!el.isConnected)return;
+      const row=el.closest(".bubble-row"),next=row.nextElementSibling,side=row.classList.contains("me")?"me":"them";
+      const tail=!(next?.classList.contains("bubble-row")&&next.classList.contains(side)&&!next.classList.contains("ammar-incoming-indicator"));
+      const d=iosBubblePath(w,h,side,tail),svg=el.querySelector(".glass-bubble-shape");
+      if(!svg)return;
+      svg.setAttribute("viewBox","0 0 "+(w+2)+" "+(h+10));
+      svg.style.width=(w+2)+"px";svg.style.height=(h+10)+"px";
+      svg.querySelector("path").setAttribute("d",d);
+      el.style.setProperty("--glass-bubble-path",'path("'+d+'")');
+      el.classList.add("glass-bubble-shaped");
+    };
+    const sizes=nodes.map(el=>[el,el.offsetWidth,el.offsetHeight]);
+    sizes.forEach(([el,w,h])=>paint(el,w,h));
+    if(typeof ResizeObserver!=="undefined"){
+      bubbleShapeObserver=new ResizeObserver(entries=>{
+        for(const entry of entries){const size=entry.borderBoxSize?.[0];paint(entry.target,size?.inlineSize||entry.target.offsetWidth,size?.blockSize||entry.target.offsetHeight)}
+      });
+      nodes.forEach(el=>bubbleShapeObserver.observe(el));
+    }
+  }
   function frame(header,html,convo=false){
+    if(bubbleShapeObserver){bubbleShapeObserver.disconnect();bubbleShapeObserver=null}
     $("app-header").innerHTML=header;$("app-content").innerHTML=html;
     $("app-screen").classList.toggle("in-conversation",convo);
     $("phone").classList.toggle("ammar-glass-chat",convo);
@@ -247,7 +283,7 @@ function installMedia(ANON){
     $("phone").classList.remove("nakula-photos-mode");
     $("app-content").style.padding=convo?"0":"16px 21px 37px";
     $("app-content").style.overflow=convo?"hidden":"auto";
-    if(convo){const el=$("chat-scroll");if(el)el.scrollTop=el.scrollHeight}
+    if(convo){attachBubbleShapes();const el=$("chat-scroll");if(el)el.scrollTop=el.scrollHeight}
     else $("app-content").scrollTop=0;
   }
   function galleryPhotos(items){return items.filter(r=>!r.kind||r.kind==="entry")}
@@ -461,7 +497,7 @@ function glassMessageRows(shown){
   const count=children.length>1||(children.length===1&&!inline)?'<button type="button" class="glass-reply-count" data-ammar="reply-jump" data-id="'+E(children[0].r.id)+'">'+children.length+' '+(children.length===1?"Reply":"Replies")+' '+glassIcon("chevron")+'</button>':"";
   const line=inline?'<button type="button" class="glass-reply-connector '+side+'" data-ammar="reply-jump" data-id="'+E(inline.r.id)+'" aria-label="View reply"><svg viewBox="0 0 42 30" fill="none" aria-hidden="true"><path d="M5 3V7Q5 25 25 25H39" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg></button>':"";
   const quote=valid&&!adjacent?'<button type="button" class="glass-reply-quote '+side+'" data-ammar="reply-jump" data-id="'+E(target.r.id)+'" aria-label="Jump to original message"><span>'+E(replySnippet(target.r))+'</span><svg viewBox="0 0 42 30" fill="none" aria-hidden="true"><path d="M5 3V7Q5 25 25 25H39" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button>':"";
-  return (r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+quote+'<div class="bubble-row '+side+'" data-chat-id="'+E(r.id)+'"><div class="bubble">'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>'+(count?'<div class="glass-reply-meta '+side+'">'+count+'</div>':"")+line;
+  return (r.subtitle?'<div class="date-divider">'+E(r.subtitle)+'</div>':"")+quote+'<div class="bubble-row '+side+'" data-chat-id="'+E(r.id)+'"><div class="bubble"><svg class="glass-bubble-shape" aria-hidden="true" focusable="false"><path/></svg>'+(mediaUrl(r.url)?'<img class="ammar-chat-photo" src="'+E(mediaUrl(r.url))+'" alt="" referrerpolicy="no-referrer">':"")+E(r.body)+'</div></div>'+(count?'<div class="glass-reply-meta '+side+'">'+count+'</div>':"")+line;
  }).join("");
 }
 function messages(items){
