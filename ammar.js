@@ -319,9 +319,31 @@ function classicMessages(items){
  }
  return [pageHeader("Home","Messages",work.active()?'<button class="round-action" data-ammar="quick-chat" aria-label="New chat">✎</button>':" "),'<div class="large-title">Messages</div><div class="smallcaps">All Messages</div><div class="threads">'+Array.from(groups,([id,g])=>{const r=g.profile?.playback_mode==="automatic"?g.arr[playbackState(id,g.arr).count-1]:g.arr.at(-1);return '<button class="thread" data-ammar="thread" data-name="'+E(id)+'"><span class="avatar">'+avatar(g.profile,g.name)+'</span><span class="thread-main"><span class="thread-line"><span class="thread-name">'+E(g.name)+'</span><span class="thread-date">'+E(r?.subtitle||"")+'</span></span><span class="thread-preview">'+E(r?.body||(r?.url?"Photo":"No messages"))+'</span></span><span class="thread-arrow">›</span></button>'}).join("")+'</div>'+(groups.size?"":empty())];
 }
+  let lastGlassFrameHeader="",lastGlassFrameThread=null;
   function frame(header,html,convo=false){
     if(bubbleShapeObserver){bubbleShapeObserver.disconnect();bubbleShapeObserver=null}
-    $("app-header").innerHTML=header;$("app-content").innerHTML=html;
+    const head=$("app-header"),body=$("app-content");
+    const modern=convo&&!CLASSIC_MESSAGES_PREVIEW;
+    const sameThread=modern&&lastGlassFrameThread===state.thread&&$("phone").classList.contains("ammar-glass-chat");
+    // Keep the mounted glass controls alive across playback frames. Replacing
+    // their canvases used to expose the fallback material for a brief flash.
+    if(!sameThread||lastGlassFrameHeader!==header)head.innerHTML=header;
+    if(sameThread){
+      const next=document.createElement("template");next.innerHTML=html;
+      for(const selector of [".glass-composer .ammar-auto-plus",".glass-composer .glass-input"]){
+        const old=body.querySelector(selector),fresh=next.content.querySelector(selector);
+        if(!old||!fresh||!old.querySelector(":scope > .ammar-lg-layer"))continue;
+        if(selector.endsWith(".glass-input")){
+          const layer=old.querySelector(":scope > .ammar-lg-layer");
+          for(const child of Array.from(old.childNodes))if(child!==layer)child.remove();
+          old.append(...Array.from(fresh.childNodes));
+        }else old.setAttribute("aria-expanded","false");
+        fresh.replaceWith(old);
+      }
+      body.replaceChildren(next.content);
+    }else body.innerHTML=html;
+    lastGlassFrameThread=modern?state.thread:null;
+    lastGlassFrameHeader=modern?header:"";
     $("app-screen").classList.toggle("in-conversation",convo);
     $("phone").classList.toggle("ammar-glass-chat",convo&&!CLASSIC_MESSAGES_PREVIEW);
     const surface=$("app-screen");const bg=convo&&!CLASSIC_MESSAGES_PREVIEW?mediaUrl(displayRows("messages").find(r=>r.kind==="thread"&&r.id===state.thread)?.chat_wallpaper):"";surface.classList.toggle("ammar-chat-wallpaper",!!bg);if(bg)surface.style.setProperty("--chat-wallpaper","url("+JSON.stringify(bg)+")");else surface.style.removeProperty("--chat-wallpaper");
@@ -520,7 +542,13 @@ function ammarKeyboardMarkup(){
     const m=g.arr[p.count],body=String(m.body||""),field=document.getElementById("ammar-auto-typing");
     const alive=()=>run===playbackRun&&state.screen==="app"&&state.app==="messages"&&state.view==="ammar-thread"&&state.thread===id;
     const later=(fn,ms)=>{playbackTimer=setTimeout(()=>{if(alive())fn()},ms)};
-    const reveal=()=>{if(!alive())return;p.count++;if(m.direction!=="me")ammarIncomingSound();render()};
+    const reveal=()=>{if(!alive())return;p.count++;if(m.direction!=="me")ammarIncomingSound();render();
+      // A short, local send cue, never a flash on the keyboard or entire screen.
+      if(m.direction==="me"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+        const row=Array.from(document.querySelectorAll("#chat-scroll .bubble-row[data-chat-id]")).find(el=>el.dataset.chatId===m.id);
+        row?.querySelector(".bubble")?.animate?.([{opacity:.78},{opacity:1}],{duration:140,easing:"ease-out"});
+      }
+    };
     if(m.direction==="me"){
       let i=0;const chars=Array.from(body);
       if(field)field.textContent="";
