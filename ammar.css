@@ -841,3 +841,27 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #ammar-workspace .aw-post-all .aw-primary:disabled{opacity:.45;cursor:default}
 #ammar-workspace .aw-post-all .aw-post-status{font-size:12px;line-height:1.4;margin:0;overflow-wrap:anywhere}
 #ammar-workspace .aw-post-all .aw-post-status:empty{display:none}
+
+
+/* The save control sits over Dynamic Island and is excluded from PNG output. */
+#phone .ammar-save-screen{position:absolute;top:11px;left:50%;transform:translateX(-50%);z-index:96;width:96px;height:32px;padding:0 14px 0 4px;display:flex;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;color:#bfc2ca;font:600 10px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;cursor:pointer;border-radius:999px;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+#phone .ammar-save-screen svg{width:15px;height:15px;flex:none}
+#phone .ammar-save-screen:hover,#phone .ammar-save-screen:focus-visible{color:#fff}
+#phone .ammar-save-screen:disabled{opacity:.5;cursor:wait}
+.ammar-save-desktop{display:block;margin-top:9px}
+.ammar-screen-dialog{box-sizing:border-box;width:min(420px,calc(100vw - 26px));max-height:94dvh;padding:16px;border:1px solid #ffffff25;border-radius:24px;background:#1c1c20;color:white;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;box-shadow:0 20px 60px #0008;overflow:auto}
+.ammar-screen-dialog::backdrop{background:#0009;backdrop-filter:blur(9px)}
+.ammar-screen-dialog .as-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.ammar-screen-dialog .as-head strong{font-size:21px;display:block}
+.ammar-screen-dialog .as-head small{display:block;color:#a8a8b0;font-size:12px;margin-top:4px}
+.ammar-screen-dialog .as-head button{flex:none;border:0;border-radius:50%;width:32px;height:32px;background:#ffffff16;color:#fff;font-size:23px;cursor:pointer}
+.ammar-screen-dialog .as-body{display:flex;justify-content:center;min-height:20px;background:#0003;border-radius:15px;overflow:hidden}
+.ammar-screen-dialog .as-body img{display:block;max-width:100%;max-height:60dvh;object-fit:contain}
+.ammar-screen-dialog .as-body img:not([src]){display:none}
+.ammar-screen-dialog .as-status{font-size:12px;line-height:1.45;color:#c0c0c7;margin:11px 0}
+.ammar-screen-dialog .as-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ammar-screen-dialog .as-actions :is(button,a){flex:1 1 125px;text-align:center;text-decoration:none;border:0;border-radius:13px;padding:13px 9px;background:#007aff;color:#fff;font:600 13px/1.2 inherit;cursor:pointer}
+.ammar-screen-dialog .as-actions [hidden],.ammar-screen-dialog .as-actions a:not([href]){display:none}
+.ammar-screen-flash{position:fixed;inset:0;z-index:99999;pointer-events:none;background:#fff;animation:ammar-capture-flash .23s ease-out forwards}
+@keyframes ammar-capture-flash{0%{opacity:.7}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.ammar-screen-flash{display:none}}
