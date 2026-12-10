@@ -865,3 +865,37 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 .ammar-screen-flash{position:fixed;inset:0;z-index:99999;pointer-events:none;background:#fff;animation:ammar-capture-flash .23s ease-out forwards}
 @keyframes ammar-capture-flash{0%{opacity:.7}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.ammar-screen-flash{display:none}}
+
+
+/* Original Liquid Glass UI / MIT, mounted behind existing Messages controls.
+   Leave the old material intact until the upstream renderer draws a frame. */
+#phone.ammar-glass-chat #app-screen.in-conversation .ammar-lg-target{position:relative;isolation:isolate}
+#phone.ammar-glass-chat #app-screen.in-conversation .ammar-lg-layer{position:absolute;inset:0;z-index:-1;display:block;pointer-events:none;border-radius:inherit;background:transparent}
+#phone.ammar-glass-chat #app-screen.in-conversation .ammar-lg-target:has(>.ammar-lg-layer[data-glass-ready]){
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#phone.ammar-glass-chat #app-screen.in-conversation .glass-contact .contact-name.ammar-lg-target{overflow:visible}
+#phone.ammar-glass-chat #app-screen.in-conversation .ammar-lg-target>.ammar-lg-layer canvas{max-width:none!important;pointer-events:none}
+
+
+/* Playback feedback stays on the individual key; no colour/brightness flash. */
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key.au-key-pressed{
+ background:var(--kb-key)!important;color:var(--kb-text)!important;transform:translateY(1px) scale(.97);box-shadow:0 1px 1px var(--kb-shadow);
+}
+
+
+/* Keep the simulated keyboard independent of upstream glass. */
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard{
+ isolation:isolate;contain:layout paint;overflow:hidden;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key{
+ transition:transform .08s ease-out;animation:none;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key:is(.au-key-pressed,:active){
+ background:var(--kb-key)!important;color:var(--kb-text)!important;
+ transform:translateY(1px) scale(.97);box-shadow:0 1px 1px var(--kb-shadow);
+}
+@media(prefers-reduced-motion:reduce){
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key{transition:none;transform:none!important}
+}
