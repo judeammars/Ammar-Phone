@@ -883,3 +883,19 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key.au-key-pressed{
  background:var(--kb-key)!important;color:var(--kb-text)!important;transform:translateY(1px) scale(.97);box-shadow:0 1px 1px var(--kb-shadow);
 }
+
+
+/* Keep the simulated keyboard independent of upstream glass. */
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard{
+ isolation:isolate;contain:layout paint;overflow:hidden;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key{
+ transition:transform .08s ease-out;animation:none;
+}
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key:is(.au-key-pressed,:active){
+ background:var(--kb-key)!important;color:var(--kb-text)!important;
+ transform:translateY(1px) scale(.97);box-shadow:0 1px 1px var(--kb-shadow);
+}
+@media(prefers-reduced-motion:reduce){
+ #phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key{transition:none;transform:none!important}
+}
