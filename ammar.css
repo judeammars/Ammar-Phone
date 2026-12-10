@@ -877,3 +877,9 @@ body.ammar-desktop-editor.ammar-workspace-light #ammar-workspace:not([hidden]){c
 }
 #phone.ammar-glass-chat #app-screen.in-conversation .glass-contact .contact-name.ammar-lg-target{overflow:visible}
 #phone.ammar-glass-chat #app-screen.in-conversation .ammar-lg-target>.ammar-lg-layer canvas{max-width:none!important;pointer-events:none}
+
+
+/* Playback feedback stays on the individual key; no colour/brightness flash. */
+#phone.in-app.ammar-glass-chat #app-screen.in-conversation .au-visual-keyboard .au-key.au-key-pressed{
+ background:var(--kb-key)!important;color:var(--kb-text)!important;transform:translateY(1px) scale(.97);box-shadow:0 1px 1px var(--kb-shadow);
+}
