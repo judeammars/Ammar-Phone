@@ -33,7 +33,7 @@ function sync(){
   }
   if(entry.dark===dark)continue;
   entry.dark=dark;
-  entry.root.render(<GlassLayer material="clear" backdrop="#app-screen" except=".ammar-lg-target" trigger=".ammar-lg-target" tint={dark?.34:.5} blur={8} pull={false} swell={host.matches('button')} optics={{tintColor:dark?'#202024':'#f4f5f9',refraction:1.15,saturation:1.3,borderColor:dark?'#ffffff':'#8b8e99',borderAlpha:dark?.26:.14,shadow:.25}}/>);
+  entry.root.render(<GlassLayer material="clear" backdrop="#app-screen" except=".ammar-lg-target" trigger=".ammar-lg-target" tint={dark?.34:.5} blur={8} pull={false} swell={host.matches('button')} optics={{tintColor:dark?'#202024':'#f4f5f9',refraction:1.15,saturation:1.3,cursorLight:false,borderColor:dark?'#ffffff':'#8b8e99',borderAlpha:dark?.26:.14,shadow:.25}}/>);
  }
 }
 function schedule(){if(!scheduled)scheduled=requestAnimationFrame(sync)}
