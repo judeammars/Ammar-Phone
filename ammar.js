@@ -63,12 +63,12 @@
       session=null;admin=false;allRows=[];media.clearOwner();work.reset();notice=invalid?"Session expired. Please sign in again.":"Could not restore session. Refresh to retry.";return false;
     }finally{busy=false}
   }
-  async function req(path,{method="GET",body,token,prefer}={}){
+  async function req(path,{method="GET",body,token,prefer,signal}={}){
     if(token===undefined){token=session?(await ensureFreshSession()).access_token:null;}
     const headers={apikey:KEY,"Content-Type":"application/json"};
     if(token)headers.Authorization="Bearer "+token;
     if(prefer)headers.Prefer=prefer;
-    const res=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
+    const res=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",signal});
     const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=null}
     if(!res.ok){const error=Error(data?.message||data?.msg||data?.error_description||data?.error||("Request failed ("+res.status+")"));error.status=res.status;throw error;}
     return data;
@@ -87,7 +87,68 @@
     return '<div class="aw-section-head"><h2>Lock Screen PIN</h2></div><form id="aw-pin" class="ammar-form aw-form"><p class="aw-muted">Choose a new four-digit passcode for the simulated phone. Your admin login stays unchanged.</p><label>New PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required placeholder="••••"></label><label>Confirm PIN<input name="confirm_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required placeholder="••••"></label><label class="ammar-check"><input type="checkbox" data-aw-show-pin> Show PIN</label><small class="aw-muted">This PIN is a public simulation setting, not a security password. Do not reuse a real device or account PIN.</small><button type="submit" class="aw-primary">Save PIN</button><button type="button" class="aw-button" data-aw="test-pin">Test Lock Screen</button><p class="aw-muted" role="status" id="aw-pin-status"></p></form>';
   }
   const APPEARANCE_ID="5b50df62-66d1-4a6d-94f4-07e94dc8ae21";
+  const WALL_CACHE_KEY="ammar-wallpaper-cache-v1",NEUTRAL_WALL="linear-gradient(155deg,#232a38,#101319)";
+  const wallpaperReady=new Map();
+  let wallpaperCache={config:null,images:{}},wallpaperRefresh=null;
+  try{const c=JSON.parse(localStorage.getItem(WALL_CACHE_KEY)||"null");if(c&&c.config&&c.images)wallpaperCache=c}catch{}
   let appearance={theme:"dark",lock:"",home:"",lockDateMode:"auto",lockDate:""},appearancePreview=null,localTheme=null;
+  function normalizeAppearance(v){v=v||{};return {theme:v.theme==="light"?"light":"dark",lock:safeUrl(v.lock),home:safeUrl(v.home),lockDateMode:v.lockDateMode==="custom"&&validLockDate(v.lockDate)?"custom":"auto",lockDate:validLockDate(v.lockDate)?v.lockDate:""}}
+  appearance=normalizeAppearance(wallpaperCache.config);
+  function cachedWallpaper(slot,source){
+    const image=wallpaperCache.images?.[slot];
+    return source&&image?.url===source&&typeof image.data==="string"&&image.data.length<1500000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image.data)?image.data:"";
+  }
+  function persistWallpaperCache(){try{localStorage.setItem(WALL_CACHE_KEY,JSON.stringify(wallpaperCache))}catch{}}
+  function setPublishedAppearance(row){
+    let v={};try{v=JSON.parse(row?.body||"{}")||{}}catch{}
+    const next=normalizeAppearance(v),images={};
+    for(const slot of ["lock","home"]){const data=cachedWallpaper(slot,next[slot]);if(data)images[slot]={url:next[slot],data}}
+    for(const source of wallpaperReady.keys())if(source!==next.lock&&source!==next.home)wallpaperReady.delete(source);
+    appearance=next;wallpaperCache={config:next,images};persistWallpaperCache();applyAppearance();
+  }
+  async function decodeWallpaper(url){
+    const img=new Image();
+    await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{img.onload=img.onerror=null;reject(Error("Wallpaper load timed out"))},7000);img.onload=()=>{clearTimeout(timer);resolve()};img.onerror=()=>{clearTimeout(timer);reject(Error("Wallpaper unavailable"))};img.src=url});
+    return img;
+  }
+  function cacheDecodedWallpaper(source,img){
+    try{
+      const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)return;
+      const scale=Math.min(1,1280/Math.max(w,h)),canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      const data=canvas.toDataURL("image/jpeg",.82);if(data.length>=1500000||!data.startsWith("data:image/jpeg;base64,"))return;
+      for(const slot of ["lock","home"])if(appearance[slot]===source)wallpaperCache.images[slot]={url:source,data};
+      persistWallpaperCache();
+    }catch{} // Cross-origin external images and full storage still work online.
+  }
+  async function preloadPublishedWallpapers(row){
+    const snapshot=appearance;
+    if(row)await media.hydrate([row],false,true);
+    await Promise.all([...new Set([snapshot.lock,snapshot.home].filter(Boolean))].map(async source=>{
+      if(wallpaperReady.has(source))return;
+      const url=mediaUrl(source);if(!url)return;
+      for(let attempt=0;attempt<2;attempt++){
+        try{const image=await decodeWallpaper(url);if(appearance.lock!==source&&appearance.home!==source)return;wallpaperReady.set(source,url);cacheDecodedWallpaper(source,image);applyAppearance();return}
+        catch{if(attempt===0)await new Promise(r=>setTimeout(r,450))}
+      }
+    }));
+  }
+  async function refreshPublishedWallpaper(){
+    if(wallpaperRefresh)return wallpaperRefresh;
+    wallpaperRefresh=(async()=>{
+      for(let attempt=0;attempt<2;attempt++){
+        try{
+          const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);let rows;
+          try{rows=await req(base+"?select=id,app,body&published=eq.true&id=eq."+APPEARANCE_ID,{token:null,signal:controller.signal})}finally{clearTimeout(timer)}
+          if(!Array.isArray(rows))throw Error("Appearance unavailable");
+          const row=rows[0];setPublishedAppearance(row);await preloadPublishedWallpapers(row);return true;
+        }catch{if(attempt===0)await new Promise(r=>setTimeout(r,500))}
+      }
+      return false;
+    })().finally(()=>{wallpaperRefresh=null});
+    return wallpaperRefresh;
+  }
   function validLockDate(value){
     if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.slice(0,4)==="0000")return false;
     const d=new Date(value+"T12:00:00Z");
@@ -113,25 +174,22 @@
     loadObby().then(game=>{if(obbyHost!==host||!host.isConnected||state.screen!=="app"||state.app!=="roblox")return;obbyStop=game.mount(host);host.querySelector(".ob-loading").hidden=true}).catch(err=>{if(obbyHost===host&&host.isConnected){host.querySelector(".ob-loading").textContent=err.message;obbyHost=null}});
   }
   const originalLayer=layer;
-  function readAppearance(){
-    const r=publicRows.find(x=>x.id===APPEARANCE_ID&&x.app==="settings");
-    let v={};try{v=JSON.parse(r?.body||"{}")||{}}catch{}
-    appearance={theme:v.theme==="light"?"light":"dark",lock:safeUrl(v.lock),home:safeUrl(v.home),lockDateMode:v.lockDateMode==="custom"&&validLockDate(v.lockDate)?"custom":"auto",lockDate:validLockDate(v.lockDate)?v.lockDate:""};
-  }
+  function readAppearance(){setPublishedAppearance(publicRows.find(x=>x.id===APPEARANCE_ID&&x.app==="settings"))}
   function applyAppearance(){
     const a=appearancePreview||appearance;
     darkMode=(appearancePreview?a.theme:(localTheme||a.theme))==="dark";
     document.body.classList.toggle("ammar-workspace-light",!darkMode);
     const workspacePanel=document.getElementById("ammar-workspace");
     if(workspacePanel)workspacePanel.dataset.theme=darkMode?"dark":"light";
-    const p=$("phone"),url=mediaUrl(state.screen==="lock"?a.lock:a.home);
-    if(url)p.style.setProperty("--wall","url("+JSON.stringify(url)+")");else p.style.removeProperty("--wall");
+    const p=$("phone"),slot=state.screen==="lock"?"lock":"home",source=a[slot];
+    const url=appearancePreview?(mediaUrl(source)||cachedWallpaper(slot,source)):(wallpaperReady.get(source)||cachedWallpaper(slot,source));
+    p.style.setProperty("--wall",url?"url("+JSON.stringify(url)+")":NEUTRAL_WALL);
     p.classList.toggle("dark-ui",state.screen==="app"&&darkMode);
     p.classList.toggle("ammar-light-ui",state.screen==="app"&&!darkMode);applyLockDate();
   }
   layer=function(which){if(which!=="app"||state.app!=="messages"||state.view!=="ammar-thread")$("phone").classList.remove("ammar-glass-chat");if(which!=="app")stopPlayback();if(which!=="app"||state.app!=="roblox")stopObby();originalLayer(which);applyAppearance()};
   function appearanceForm(a){
-    return '<div class="aw-section-head"><h2>Wallpaper & Appearance</h2></div><p class="aw-muted">Customize the phone for everyone. Preview changes before saving.</p><form id="aw-appearance" class="ammar-form aw-form"><div class="aw-theme-options">'+["light","dark"].map(t=>'<label class="aw-theme-choice"><input type="radio" name="theme" value="'+t+'" '+(a.theme===t?"checked":"")+'><span class="aw-theme-sample '+t+'"><i></i><i></i><i></i></span><strong>'+ (t==="light"?"Light":"Dark")+'</strong></label>').join("")+'</div><label>Lock Screen wallpaper URL<input name="lock" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.lock)+'"></label><div class="aw-lock-date-settings"><h3>Lock Screen Date</h3><label>Date mode<select name="lockDateMode"><option value="auto" '+(a.lockDateMode!=="custom"?"selected":"")+'>Automatic · current date</option><option value="custom" '+(a.lockDateMode==="custom"?"selected":"")+'>Custom · fixed story date</option></select></label><label>Custom date<input type="date" name="lockDate" min="0001-01-01" max="9999-12-31" value="'+E(a.lockDate||jakartaDate())+'" '+(a.lockDateMode==="custom"?"":"disabled")+'></label><p class="aw-muted">Changes the date shown on the Lock Screen only. The clock stays live.</p></div><button type="button" class="aw-button" data-aw="preview-lock">Preview Lock Screen</button><label>Home Screen wallpaper URL<input name="home" type="url" maxlength="4000" placeholder="https://… (empty = original)" value="'+E(a.home)+'"></label><button type="button" class="aw-button" data-aw="preview-home">Preview Home Screen</button><button type="button" class="aw-button" data-aw="copy-wallpaper">Use lock wallpaper for Home Screen</button><button type="button" class="aw-button" data-aw="reset-appearance">Restore original wallpaper & dark theme</button><p class="aw-muted">Empty URLs restore the original wallpaper. Saved settings are public.</p><button class="aw-primary" type="submit">Save appearance</button></form>';
+    return '<div class="aw-section-head"><h2>Wallpaper & Appearance</h2></div><p class="aw-muted">Customize the phone for everyone. Preview changes before saving.</p><form id="aw-appearance" class="ammar-form aw-form"><div class="aw-theme-options">'+["light","dark"].map(t=>'<label class="aw-theme-choice"><input type="radio" name="theme" value="'+t+'" '+(a.theme===t?"checked":"")+'><span class="aw-theme-sample '+t+'"><i></i><i></i><i></i></span><strong>'+ (t==="light"?"Light":"Dark")+'</strong></label>').join("")+'</div><label>Lock Screen wallpaper URL<input name="lock" type="url" maxlength="4000" placeholder="https://… (empty = neutral)" value="'+E(a.lock)+'"></label><div class="aw-lock-date-settings"><h3>Lock Screen Date</h3><label>Date mode<select name="lockDateMode"><option value="auto" '+(a.lockDateMode!=="custom"?"selected":"")+'>Automatic · current date</option><option value="custom" '+(a.lockDateMode==="custom"?"selected":"")+'>Custom · fixed story date</option></select></label><label>Custom date<input type="date" name="lockDate" min="0001-01-01" max="9999-12-31" value="'+E(a.lockDate||jakartaDate())+'" '+(a.lockDateMode==="custom"?"":"disabled")+'></label><p class="aw-muted">Changes the date shown on the Lock Screen only. The clock stays live.</p></div><button type="button" class="aw-button" data-aw="preview-lock">Preview Lock Screen</button><label>Home Screen wallpaper URL<input name="home" type="url" maxlength="4000" placeholder="https://… (empty = neutral)" value="'+E(a.home)+'"></label><button type="button" class="aw-button" data-aw="preview-home">Preview Home Screen</button><button type="button" class="aw-button" data-aw="copy-wallpaper">Use lock wallpaper for Home Screen</button><button type="button" class="aw-button" data-aw="reset-appearance">Reset wallpaper & dark theme</button><p class="aw-muted">Empty URLs use a neutral background. Saved settings are public.</p><button class="aw-primary" type="submit">Save appearance</button></form>';
   }
   function readAppearanceForm(form){
     const d=new FormData(form), lock=String(d.get("lock")||"").trim(),home=String(d.get("home")||"").trim();
@@ -146,19 +204,27 @@ function installMedia(ANON){
  function privatePath(v){return typeof v==="string"&&v.startsWith(prefix)&&/^images\/[a-f0-9-]+\.jpg$/.test(v.slice(prefix.length))?v.slice(prefix.length):null}
  function mediaUrl(v){return privatePath(v)?publicMedia.get(v)||(admin?ownerMedia.get(v):null)||"":safeUrl(v)}
  function revoke(map){for(const u of map.values())URL.revokeObjectURL(u);map.clear()}
- async function hydrate(rows,owner=false){
+ async function hydrate(rows,owner=false,wallpaperPriority=false){
   const map=owner?ownerMedia:publicMedia,urls=new Set();
   for(const r of rows){if(privatePath(r.url))urls.add(r.url);if(privatePath(r.chat_wallpaper))urls.add(r.chat_wallpaper);if(r.id===APPEARANCE_ID){try{const a=JSON.parse(r.body);for(const u of [a.lock,a.home])if(privatePath(u))urls.add(u)}catch{}}}
-  if(!owner){for(const [v,u] of map)if(!urls.has(v)){URL.revokeObjectURL(u);map.delete(v)}}
+  if(!owner&&!wallpaperPriority){for(const [v,u] of map)if(!urls.has(v)){URL.revokeObjectURL(u);map.delete(v)}}
   const token=owner?(session?(await ensureFreshSession()).access_token:null):ANON;
   if(!token)return;
-  await Promise.all([...urls].filter(v=>!map.has(v)).map(async v=>{try{
-   const res=await fetch(v,{headers:{apikey:KEY,Authorization:"Bearer "+token},cache:"no-store"});
-   if(!res.ok)throw Error("Image unavailable");
-   const blob=await res.blob();if(!blob.type.startsWith("image/"))return;
-   if(owner&&(!admin||session?.access_token!==token))return;
-   const u=URL.createObjectURL(blob);if(map.has(v))URL.revokeObjectURL(u);else map.set(v,u);
-  }catch{}}));
+  await Promise.all([...urls].filter(v=>!map.has(v)).map(async v=>{
+   for(let attempt=0;attempt<(wallpaperPriority?3:1);attempt++){
+    let timer;
+    try{
+     const controller=wallpaperPriority?new AbortController():null;
+     if(controller)timer=setTimeout(()=>controller.abort(),7000);
+     const res=await fetch(v,{headers:{apikey:KEY,Authorization:"Bearer "+token},cache:"no-store",...(controller?{signal:controller.signal}:{})});
+     if(!res.ok)throw Error("Image unavailable");
+     const blob=await res.blob();if(!blob.type.startsWith("image/"))throw Error("Invalid image");
+     if(owner&&(!admin||session?.access_token!==token))return;
+     const u=URL.createObjectURL(blob);if(map.has(v))URL.revokeObjectURL(u);else map.set(v,u);return;
+    }catch{if(wallpaperPriority&&attempt<2)await new Promise(r=>setTimeout(r,350*(attempt+1)))}
+    finally{clearTimeout(timer)}
+   }
+  }));
  }
  async function upload(blob){
   if(!admin||!session)throw Error("Sign in first.");
@@ -239,7 +305,16 @@ function installMedia(ANON){
     }
   }
   async function loadPublic(){
-    try{publicRows=await fetchAllEntries("&published=eq.true",{token:null});loaded=true;loadError="";applySavedPin();await media.hydrate(publicRows);readAppearance();applyAppearance()}
+    try{
+      await refreshPublishedWallpaper();
+      publicRows=await fetchAllEntries("&published=eq.true",{token:null});loaded=true;loadError="";applySavedPin();
+      readAppearance();
+      const row=publicRows.find(x=>x.id===APPEARANCE_ID&&x.app==="settings");
+      await preloadPublishedWallpapers(row);
+      await media.hydrate(publicRows);
+      await preloadPublishedWallpapers();
+      applyAppearance();
+    }
     catch(e){loadError=e.message;loaded=true}
     if(state.screen==="app"&&state.view!=="ammar-admin"&&state.view!=="ammar-edit"&&state.view!=="ammar-login")render();
   }
@@ -1206,7 +1281,9 @@ function workspace(){
   // Keep the original device shell and icons, but isolate old AU content and local browser state.
   notes=[];threads=[];letters=[];photoItems.splice(0);nakulaPlaylist.splice(0);
   const refreshClock=()=>{nakulaStoryMinutes=Math.floor((Date.now()-nakulaStoryEpoch)/60000);now();applyLockDate()};
-  refreshClock();setInterval(refreshClock,15000);
+  applyAppearance();refreshClock();setInterval(refreshClock,15000);
+  window.addEventListener("online",()=>refreshPublishedWallpaper());
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&[appearance.lock,appearance.home].some(source=>source&&!wallpaperReady.has(source)))refreshPublishedWallpaper()});
   (async()=>{await loadPublic();const restored=await restoreOwner();if(!restored&&new URLSearchParams(location.search).get("admin")==="1"){unlock();openApp("settings");state.view="ammar-login";render()}})();
   setInterval(()=>{if(admin&&session&&document.visibilityState==="visible")ensureFreshSession().catch(()=>{})},30000);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&admin&&session)ensureFreshSession().catch(()=>{})});
