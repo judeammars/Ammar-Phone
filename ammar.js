@@ -93,7 +93,19 @@
   try{const c=JSON.parse(localStorage.getItem(WALL_CACHE_KEY)||"null");if(c&&c.config&&c.images)wallpaperCache=c}catch{}
   let appearance={theme:"dark",lock:"",home:"",lockDateMode:"auto",lockDate:""},appearancePreview=null,localTheme=null;
   function normalizeAppearance(v){v=v||{};return {theme:v.theme==="light"?"light":"dark",lock:safeUrl(v.lock),home:safeUrl(v.home),lockDateMode:v.lockDateMode==="custom"&&validLockDate(v.lockDate)?"custom":"auto",lockDate:validLockDate(v.lockDate)?v.lockDate:""}}
-  appearance=normalizeAppearance(wallpaperCache.config);
+  appearance=normalizeAppearance(window.__ammarWallpaper?.config||wallpaperCache.config);
+  const serverWallpaper=window.__ammarWallpaper;
+  if(serverWallpaper){
+    const nextImages={};
+    for(const slot of ["lock","home"]){
+      const source=appearance[slot],url=serverWallpaper.assets?.[source];
+      if(url){wallpaperReady.set(source,url)}
+      const previous=wallpaperCache.images?.[slot];
+      if(source&&previous?.url===source)nextImages[slot]=previous;
+      if(typeof url==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(url)&&url.length<1500000)nextImages[slot]={url:source,data:url};
+    }
+    wallpaperCache={config:appearance,images:nextImages};persistWallpaperCache();
+  }
   function cachedWallpaper(slot,source){
     const image=wallpaperCache.images?.[slot];
     return source&&image?.url===source&&typeof image.data==="string"&&image.data.length<1500000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image.data)?image.data:"";
@@ -124,7 +136,7 @@
   }
   async function preloadPublishedWallpapers(row){
     const snapshot=appearance;
-    if(row)await media.hydrate([row],false,true);
+    if(row&&[snapshot.lock,snapshot.home].some(source=>source&&!wallpaperReady.has(source)))await media.hydrate([row],false,true);
     await Promise.all([...new Set([snapshot.lock,snapshot.home].filter(Boolean))].map(async source=>{
       if(wallpaperReady.has(source))return;
       const url=mediaUrl(source);if(!url)return;
@@ -306,7 +318,7 @@ function installMedia(ANON){
   }
   async function loadPublic(){
     try{
-      await refreshPublishedWallpaper();
+      if(!serverWallpaper)await refreshPublishedWallpaper();
       publicRows=await fetchAllEntries("&published=eq.true",{token:null});loaded=true;loadError="";applySavedPin();
       readAppearance();
       const row=publicRows.find(x=>x.id===APPEARANCE_ID&&x.app==="settings");
