@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { readdir, cp, mkdir, rm } from 'node:fs/promises';
-const exclude=new Set(['dist','node_modules','vendor','package.json','package-lock.json','pnpm-lock.yaml','build-glass.mjs','ammar-glass-bridge.jsx','vercel.json']);
+const exclude=new Set(['dist','node_modules','vendor','package.json','package-lock.json','pnpm-lock.yaml','build-glass.mjs','ammar-glass-bridge.jsx','vercel.json','api','index.html']);
 await rm('dist',{recursive:true,force:true});
 await mkdir('dist',{recursive:true});
 for(const e of await readdir('.',{withFileTypes:true})){
