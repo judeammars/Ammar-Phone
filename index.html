@@ -384,12 +384,19 @@ html,body{height:100%;background:#000;}
   </section>
   <section class="device" aria-label="Interactive smartphone simulator">
     <div class="phone" id="phone">
+      <!-- AMMAR_WALLPAPER_BOOT -->
       <script>
       // Use only the last published Ammar wallpaper, never the template image.
       try {
+        const boot=window.__ammarWallpaper;
+        if(boot){
+          const source=boot.config.lock,url=boot.assets[source];
+          if(url)document.getElementById("phone").style.setProperty("--wall","url("+JSON.stringify(url)+")");
+        }else{
         const c=JSON.parse(localStorage.getItem("ammar-wallpaper-cache-v1")||"null"), image=c?.images?.lock;
         if(c?.config?.lock&&image?.url===c.config.lock&&typeof image.data==="string"&&image.data.length<1500000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image.data)){
           document.getElementById("phone").style.setProperty("--wall","url("+JSON.stringify(image.data)+")");
+        }
         }
       } catch {}
       </script>
